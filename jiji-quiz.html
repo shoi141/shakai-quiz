@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>時事問題クイズ（2027年入試）</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#fff7ed;}
+.rika-root{min-height:100vh;background:#fff7ed;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+.diff-btn-row{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.diff-card-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;cursor:pointer;text-align:left;border:2px solid transparent;font-family:inherit;background:#f9fafb;}
+.diff-card-btn .diff-name{font-weight:900;font-size:15px;}
+.diff-card-btn .diff-desc{font-size:11px;color:#6b7280;margin-top:2px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// [問題文, 正解, 不正解3つ, 解説]  2026年1〜10月の出来事（2027年入試向け）
+// ── 政治・選挙 ──
+const SEIJI_BANK = [
+  ["2026年1月に衆議院が解散され、2月8日に行われた選挙は？", "衆議院議員総選挙", ["参議院議員通常選挙", "統一地方選挙", "都道府県知事選挙"], "2026年1月23日、通常国会が召集された日に衆議院が解散された。解散から投票まで16日間で、戦後で最も短かった。"],
+  ["日本国憲法では、衆議院が解散されたとき、解散の日から何日以内に総選挙を行うと定めている？", "40日以内", ["10日以内", "30日以内", "60日以内"], "憲法第54条の定め。2026年は1月23日の解散から16日後の2月8日に投票が行われた。"],
+  ["総選挙の日から30日以内に召集され、内閣総理大臣の指名を行う国会は？", "特別国会（特別会）", ["通常国会（常会）", "臨時国会（臨時会）", "参議院の緊急集会"], "2026年2月18日に特別国会が召集され、高市早苗氏が首相に指名された。同じ日に第2次高市内閣が発足した。"],
+  ["2026年2月の衆議院議員総選挙と同じ日に行われた、最高裁判所の裁判官がふさわしいかを国民が判断する制度は？", "国民審査", ["弾劾裁判", "国民投票", "住民投票"], "国民審査は衆議院議員総選挙のときに行われる。弾劾裁判は国会が裁判官を裁くしくみ。"],
+  ["2026年2月の総選挙で、自民党は316議席を得て単独で3分の2を超えた。衆議院の議員定数は？", "465人", ["248人", "475人", "500人"], "衆議院の定数は465人（小選挙区289人、比例代表176人）。465人の3分の2は310人。参議院の定数は248人。"],
+  ["衆議院で出席議員の3分の2以上の賛成があればできることは？", "参議院が否決した法律案を、もう一度可決して法律にする", ["内閣総理大臣を辞めさせる", "憲法改正を決定する", "最高裁判所の長官を指名する"], "憲法第59条の定め。憲法改正は、衆議院と参議院の総議員の3分の2以上で発議し、国民投票で過半数の賛成が必要。"],
+  ["2025年10月に女性として初めて首相となり、2026年2月の特別国会でも首相に指名された人は？", "高市早苗", ["石破茂", "岸田文雄", "林芳正"], "2026年2月18日に第2次高市内閣が発足した。9月17日には内閣改造が行われた。"],
+  ["2026年度の国の予算（一般会計）は約何兆円で、過去最大となった？", "約122兆円", ["約82兆円", "約102兆円", "約152兆円"], "2026年4月7日に成立した。3月末までに成立しなかったため、それまでの間は暫定予算でつないだ。"],
+  ["国の予算を必ず先に審議するのはどこ？", "衆議院", ["参議院", "内閣", "最高裁判所"], "予算は内閣がつくり、国会に出す。衆議院には予算の先議権があり、議決でも衆議院が優越する。"],
+  ["2026年7月に改正され、女性皇族が結婚した後も皇族の身分を保てるようにすることなどが決まった法律は？", "皇室典範", ["公職選挙法", "内閣法", "国会法"], "皇室典範は、皇位の継承や皇族の身分を定めた法律。改正した皇室典範は2026年10月24日に施行された。"],
+  ["2026年7月、刑事訴訟法の改正で初めて規定が見直された、判決が確定した後に裁判をやり直す制度は？", "再審", ["控訴", "上告", "裁判員制度"], "再審の規定の見直しは、1948年に今の刑事訴訟法ができてから初めて。控訴・上告は判決が確定する前に上の裁判所へ訴えること。"],
+  ["2026年6月の法改正で、紙の教科書と同じように正式な教科書として認められることになったものは？", "デジタル教科書", ["学習まんが", "電子辞書", "参考書"], "教科書は紙・デジタル・紙とデジタルの組み合わせの3つの形から、教育委員会が選ぶ。2030年度にも使われ始める見通し。"],
+  ["2026年7月に設置する法律が成立し、9月の閣議で11月2日の発足が決まった、防災の司令塔となる国の機関は？", "防災庁", ["デジタル庁", "こども家庭庁", "復興庁"], "首相をトップとする内閣直属の庁で、ほかの省庁に勧告する権限をもつ。内閣直属の庁はデジタル庁以来。"],
+  ["2026年9月に沖縄県知事選挙が行われた。都道府県知事の任期と、立候補できる年齢の組み合わせは？", "任期4年・30歳以上", ["任期4年・25歳以上", "任期6年・30歳以上", "任期6年・25歳以上"], "知事と参議院議員は30歳以上、市町村長・地方議員・衆議院議員は25歳以上で立候補できる。知事の任期は4年。"],
+  ["2026年10月5日に召集された、内閣が必要と認めたときなどに開かれる国会は？", "臨時国会（臨時会）", ["通常国会（常会）", "特別国会（特別会）", "参議院の緊急集会"], "第222回臨時国会で、会期は12月12日までの69日間。通常国会は毎年1月に召集され、会期は150日。"],
+];
+
+// ── 国際 ──
+const KOKUSAI_BANK = [
+  ["2026年2月末から中東で軍事衝突が起き、タンカーがほとんど通れなくなった、ペルシャ湾の出入り口にある海峡は？", "ホルムズ海峡", ["マラッカ海峡", "ジブラルタル海峡", "ボスポラス海峡"], "2026年2月28日、アメリカとイスラエルがイランを攻撃した。ホルムズ海峡は、中東の原油を運ぶタンカーの通り道。"],
+  ["日本が原油を最も多く輸入している地域は？", "中東", ["東南アジア", "南アメリカ", "アフリカ"], "日本は原油の9割以上を、サウジアラビアやアラブ首長国連邦など中東の国から輸入している。そのためホルムズ海峡の状況は日本に大きく影響する。"],
+  ["2026年3月、原油が入ってこなくなるおそれに備えて、日本政府が行ったことは？", "石油の備蓄を放出した", ["原油の輸出を始めた", "ガソリンの販売を禁止した", "石油の輸入をすべてやめた"], "3月16日から国の備蓄と民間の備蓄を合わせて約45日分を放出した。日本として過去最大の放出。"],
+  ["2026年5月にOPEC（石油輸出国機構）から脱退した国は？", "アラブ首長国連邦（UAE）", ["サウジアラビア", "イラン", "イラク"], "UAEは1967年からOPECに加盟していた。OPECとロシアなどでつくるOPECプラスからも抜けた。"],
+  ["2026年6月のG7サミット（主要7か国首脳会議）が開かれた国は？", "フランス", ["イタリア", "カナダ", "日本"], "6月15〜17日にフランスのエビアンで開かれた。レアアースなどの重要な鉱物を1つの国に頼りすぎないことなどを話し合った。"],
+  ["G7（主要7か国）に入っていない国は？", "中国", ["イタリア", "カナダ", "ドイツ"], "G7は日本・アメリカ・イギリス・フランス・ドイツ・イタリア・カナダの7か国（EUも参加）。"],
+  ["2026年7月4日、アメリカは1776年の独立宣言から何年をむかえた？", "250年", ["200年", "230年", "300年"], "アメリカの独立記念日は7月4日。2026年は建国250年にあたる。"],
+  ["2026年7月にトルコのアンカラで首脳会議を開いた、アメリカやヨーロッパの国々の軍事同盟は？", "NATO（北大西洋条約機構）", ["ASEAN（東南アジア諸国連合）", "OPEC（石油輸出国機構）", "APEC（アジア太平洋経済協力）"], "会議では、国防費をGDPの3.5％に、関連する投資と合わせて5％にする方針を確かめた。"],
+  ["2026年4〜5月にニューヨークで再検討会議が開かれたが、最終文書に合意できなかった、核兵器を持つ国が増えるのを防ぐ条約は？", "核拡散防止条約（NPT）", ["核兵器禁止条約", "部分的核実験禁止条約", "パリ協定"], "NPTの再検討会議が決裂したのは3回続けて。核兵器禁止条約は2021年に発効したが、日本は参加していない。"],
+  ["2026年2月に期限が切れて失効した、アメリカとロシアの間に残っていた最後の核軍縮の条約は？", "新START（新戦略兵器削減条約）", ["核拡散防止条約（NPT）", "パリ協定", "日ソ共同宣言"], "2010年にアメリカとロシアが署名した条約。失効で、両国の核兵器の数に条約の上限がなくなった。"],
+  ["2026年1月にアメリカが離脱した、地球温暖化を防ぐための国際的な取り決めは？", "パリ協定", ["京都議定書", "ラムサール条約", "ワシントン条約"], "パリ協定は2015年に採択された。アメリカの離脱は2回目。ラムサール条約は湿地、ワシントン条約は野生生物の取引に関する条約。"],
+  ["2026年1月にアメリカが脱退した、人々の健康を守る活動をする国際連合の専門機関は？", "WHO（世界保健機関）", ["UNESCO（国連教育科学文化機関）", "UNICEF（国連児童基金）", "WTO（世界貿易機関）"], "アメリカは2026年1月22日にWHOからの脱退を完了した。"],
+  ["2026年8月にアメリカが日本人の所長らに制裁を科した、戦争犯罪などをおかした個人を裁く裁判所は？", "国際刑事裁判所（ICC）", ["国際司法裁判所（ICJ）", "最高裁判所", "常設仲裁裁判所"], "ICCの所長は日本の赤根智子さん。国際司法裁判所（ICJ）は国どうしの争いを裁く国連の機関。"],
+  ["2026年に加盟70年をむかえた。日本が国際連合に加盟した年は？", "1956年", ["1945年", "1951年", "1972年"], "1956年12月18日、80番目の加盟国となった。同じ年の日ソ共同宣言で、ソ連が日本の加盟を支持した。2026年9月には高市首相が国連総会で演説した。"],
+  ["2026年1月、アメリカ軍が攻撃して大統領を拘束した、南アメリカ北部の国は？", "ベネズエラ", ["ブラジル", "アルゼンチン", "チリ"], "ベネズエラは原油の埋蔵量が世界でもとくに多い国。2026年3月の野球のWBCでは初優勝した。"],
+];
+
+// ── くらしと経済 ──
+const KURASHI_BANK = [
+  ["2026年7月に改正され、米を「需要に応じて生産する」ことや、備蓄米を放出できる条件を広げることなどが決まった法律は？", "食糧法", ["農地法", "食品衛生法", "独占禁止法"], "背景には、2024年からの米の値上がり（令和の米騒動）がある。民間で米を備蓄するしくみも新しくつくられた。"],
+  ["2026年9月、スーパーで売られる米5kgの平均価格は、約2年ぶりに何円台に下がった？", "2000円台", ["1000円台", "3000円台", "4000円台"], "農林水産省の9月の発表で、平均は5kgあたり2971円だった。"],
+  ["2025年度の日本の食料自給率（カロリーベース）は？", "37％", ["18％", "57％", "77％"], "2026年8月に発表され、過去最低となった。国産の米を食べる量が減ったことなどが理由。"],
+  ["2026年10月、飲食料品にかかる消費税の税率を8％から何％に下げる法案が閣議決定された？", "1％", ["0％", "5％", "10％"], "2027年4月から2年間に限って下げる案。消費税ができてから初めての減税になる。"],
+  ["消費税が導入された年と、そのときの税率の組み合わせは？", "1989年・3％", ["1989年・5％", "1997年・3％", "2014年・8％"], "1997年に5％、2014年に8％、2019年に10％（飲食料品などは8％の軽減税率）になった。"],
+  ["2026年9月に政策金利を引き上げた、日本の中央銀行は？", "日本銀行", ["財務省", "金融庁", "国立印刷局"], "日本銀行は2026年9月18日、政策金利を1.25％程度に引き上げた。日本銀行は「発券銀行」「政府の銀行」「銀行の銀行」の役割をもつ。"],
+  ["円安になると、ふつう日本にとってどうなる？", "輸入品の値段が上がる", ["輸出がしにくくなる", "海外旅行が安くなる", "外国人観光客が減る"], "2026年4〜5月、政府と日本銀行は円安を止めるために円を買ってドルを売る為替介入を行った。1か月の金額として過去最大だった。"],
+  ["2025年に日本を訪れた外国人は約何万人で、初めて4000万人を超えた？", "約4270万人", ["約2500万人", "約3190万人", "約5000万人"], "2026年1月の発表。国別の1位は韓国。2026年7月からは、日本を出国するときの国際観光旅客税が1回3000円になった。"],
+  ["2025年に生まれた日本人の子どもの数（2026年6月発表）は約何万人？", "約67万人", ["約47万人", "約87万人", "約107万人"], "10年連続で過去最少となった。合計特殊出生率も1.14で過去最低。"],
+  ["「合計特殊出生率」の意味として正しいものは？", "1人の女性が一生のうちに産む子どもの数の平均", ["1年間に生まれた子どもの数", "人口1000人あたりの出生数", "結婚した夫婦の数"], "2025年の合計特殊出生率は1.14。人口を保つにはおよそ2.07が必要とされる。"],
+  ["2026年9月1日時点で、100歳以上の人は初めて何人を超えた？", "10万人", ["1万人", "5万人", "50万人"], "10万7677人で、56年連続で増えた。およそ9割が女性。"],
+  ["2025年に行われ、2026年に結果が発表された、5年ごとに全国のすべての人を対象に人口などを調べる調査は？", "国勢調査", ["家計調査", "学校基本調査", "全国学力・学習状況調査"], "総人口は約1億2300万人で、5年間の減り方は1920年の調査開始以来最大だった。"],
+  ["2026年4月から、自転車の交通違反に「青切符」が使われるようになった。対象は何歳以上？", "16歳以上", ["6歳以上", "13歳以上", "20歳以上"], "反則金を納めるしくみで、たとえば自転車に乗りながらスマートフォンを使うと1万2000円。"],
+  ["2026年9月から、中央線などのない生活道路の法定速度は時速何キロになった？", "30キロ", ["20キロ", "40キロ", "60キロ"], "これまでは時速60キロだった。歩行者や自転車の安全を守るための見直し。"],
+  ["2025年度の男性の育児休業の取得率は、初めて何割を超えた？", "5割", ["1割", "3割", "8割"], "2026年7月の発表で50.9％。女性の取得率は88.3％だった。"],
+];
+
+// ── 災害と環境 ──
+const SAIGAI_BANK = [
+  ["2026年7月28日に熊本県で最大震度7を観測した地震の名前は？", "令和8年熊本地震", ["平成28年熊本地震", "能登半島地震", "東北地方太平洋沖地震"], "マグニチュード7.1で、宇城市と氷川町で震度7を観測した。8月7日に激甚災害に指定された。熊本県では2016年の熊本地震でも震度7を観測している。"],
+  ["日本の震度の階級は全部で何段階？", "10段階", ["7段階", "8段階", "12段階"], "震度0〜7のうち、5と6が「弱」と「強」に分かれているので10段階。"],
+  ["大きな災害のとき、国が復旧にかかる費用の補助を手厚くするための指定は？", "激甚災害の指定", ["特別警報の発表", "緊急事態宣言", "世界遺産の登録"], "令和8年熊本地震は、2026年8月7日の閣議で激甚災害に指定された。"],
+  ["2026年4月、気象庁が最高気温40℃以上の日につけた名前は？", "酷暑日", ["猛暑日", "真夏日", "夏日"], "7月21日、岐阜県多治見市で40.3℃を観測し、名前がついてから初めての酷暑日になった。8月3日には熊本市でも40.3℃を観測した。"],
+  ["最高気温が35℃以上の日を何という？", "猛暑日", ["酷暑日", "真夏日", "夏日"], "夏日は25℃以上、真夏日は30℃以上、猛暑日は35℃以上、酷暑日は40℃以上。"],
+  ["2026年5月から始まった新しい防災気象情報で、警戒レベルの最も高い段階は？", "レベル5", ["レベル3", "レベル4", "レベル10"], "「レベル5氾濫特別警報」のように、情報の名前に警戒レベルの数字がつくようになった。6月の台風6号では、和歌山県の古座川に初めて「レベル5氾濫特別警報」が出た。"],
+  ["警戒レベル4のとき、危険な場所にいる人がとるべき行動は？", "全員が避難する", ["避難の準備を始める", "天気予報を確かめるだけでよい", "家の外のようすを見に行く"], "レベル3で高齢者などが避難し、レベル4で危険な場所にいる全員が避難する。レベル5はすでに災害が起きているおそれがあり、命を守る行動をとる段階。"],
+  ["2026年8月の「令和8年8月千葉豪雨」の原因となった、発達した積乱雲が次々に連なって同じ場所に大雨を降らせるものは？", "線状降水帯", ["偏西風", "季節風", "台風の目"], "千葉市では3時間に188.5mmの雨が降り、観測史上1位となった。"],
+  ["2026年8月、1951年の統計開始以来初めて台風が上陸した県は？", "茨城県", ["沖縄県", "鹿児島県", "高知県"], "8月11日、台風15号が茨城県南部に上陸した。"],
+  ["2025年度、全国での出没件数が約5万件と過去最多になり、人の被害も過去最悪となった動物は？", "クマ", ["シカ", "イノシシ", "サル"], "環境省のまとめ。前の年度の2倍以上で、人がくらす地域に出てくることが増えている。"],
+  ["2026年5月、本州で56年ぶりに野生に戻された、学名を「ニッポニア・ニッポン」という鳥は？", "トキ", ["タンチョウ", "コウノトリ", "ライチョウ"], "石川県羽咋市で8羽が放鳥された。これまでトキの放鳥は新潟県の佐渡島で行われてきた。"],
+  ["2026年7月、約22年ぶりに噴火した北海道の火山は？", "十勝岳", ["有珠山", "桜島", "浅間山"], "7月22日に噴火した。噴火警戒レベルは2（火口周辺規制）。"],
+  ["2026年9月に茨城県常陸大宮市の市長が受け入れを表明した「文献調査」は、何を埋める場所を選ぶための第1段階？", "原子力発電で出る高レベル放射性廃棄物（核のごみ）", ["家庭の生ごみ", "工場の排水", "下水の汚泥"], "実施されれば全国5例目。これまでに北海道の寿都町・神恵内村、佐賀県玄海町、東京都の南鳥島で行われている。"],
+  ["2026年春から発生しているとみられる、太平洋の赤道付近の東の海（南米ペルー沖）で海面水温が平年より高くなる現象は？", "エルニーニョ現象", ["ラニーニャ現象", "ヒートアイランド現象", "フェーン現象"], "逆に海面水温が平年より低くなるのがラニーニャ現象。どちらも世界の天候に影響する。"],
+  ["2026年3月11日で発生から15年となった災害は？", "東日本大震災", ["阪神・淡路大震災", "関東大震災", "能登半島地震"], "2011年3月11日に起きた。大きな津波が発生し、福島第一原子力発電所の事故も起きた。阪神・淡路大震災は1995年。"],
+];
+
+// ── 科学・文化・スポーツ ──
+const KAGAKU_BANK = [
+  ["2026年7月、世界文化遺産に登録された奈良県の遺産は？", "飛鳥・藤原の宮都", ["古都奈良の文化財", "法隆寺地域の仏教建造物", "百舌鳥・古市古墳群"], "日本で27件目の世界遺産。奈良県の橿原市・桜井市・明日香村にある19の遺跡などからなる。"],
+  ["「飛鳥・藤原の宮都」にふくまれる藤原京を都にした天皇は？", "持統天皇", ["聖武天皇", "桓武天皇", "推古天皇"], "694年、持統天皇が藤原京にうつった。日本で初めての本格的な都で、710年に平城京へうつるまで続いた。"],
+  ["「飛鳥・藤原の宮都」の構成資産にふくまれ、色あざやかな壁画で知られる古墳は？", "高松塚古墳", ["大仙古墳", "稲荷山古墳", "江田船山古墳"], "同じく壁画のあるキトラ古墳や、石舞台古墳もふくまれている。大仙古墳は大阪府堺市にある。"],
+  ["2026年3月に国宝にすることが答申された飛鳥池遺跡の出土品にふくまれる、和同開珎より古いとされる銭は？", "富本銭", ["永楽通宝", "寛永通宝", "宋銭"], "富本銭は、日本で最も古い鋳造貨幣とされる。和同開珎は708年につくられた。"],
+  ["世界遺産の登録を行っている国際連合の専門機関は？", "ユネスコ（UNESCO）", ["WHO（世界保健機関）", "UNICEF（国連児童基金）", "IMF（国際通貨基金）"], "2026年の世界遺産委員会は韓国の釜山で開かれ、7月26日に「飛鳥・藤原の宮都」の登録が決まった。"],
+  ["はやぶさ2が持ち帰った砂から、2026年3月に生命のもとになる核酸塩基5種類がすべて見つかったと発表された。この小惑星は？", "リュウグウ", ["イトカワ", "トリフネ", "ベンヌ"], "イトカワは初代はやぶさが調べた小惑星。はやぶさ2は2026年7月に小惑星トリフネのそばを通りすぎて観測した。"],
+  ["はやぶさ2やH3ロケットを運用している日本の機関は？", "JAXA（宇宙航空研究開発機構）", ["NASA（アメリカ航空宇宙局）", "気象庁", "国土地理院"], "NASAはアメリカの宇宙機関。"],
+  ["2026年4月、アメリカの「アルテミスII」で、宇宙飛行士がアポロ計画以来半世紀以上ぶりに向かったのは？", "月のまわり", ["火星", "国際宇宙ステーション", "金星"], "4月1日に打ち上げられ、月を回って約10日後に太平洋に着水した。人類が地球から最も遠く離れた記録を更新した。"],
+  ["2026年8月にH3ロケット9号機で打ち上げられた、「日本版GPS」とよばれる衛星は？", "みちびき", ["ひまわり", "だいち", "はやぶさ"], "準天頂衛星「みちびき」の7号機。ひまわりは気象衛星。"],
+  ["2026年のノーベル化学賞を受賞した日本人は？", "硤合憲三（そあい けんそう）さん", ["北川進さん", "坂口志文さん", "本庶佑さん"], "東京理科大学の名誉教授。日本人の化学賞受賞は2年連続で、2025年は北川進さんが化学賞、坂口志文さんが生理学・医学賞を受賞した。"],
+  ["ノーベル賞の授賞式は、平和賞はノルウェーで開かれる。ほかの賞の授賞式が開かれる国は？", "スウェーデン", ["デンマーク", "スイス", "フィンランド"], "ノーベル賞は、ダイナマイトを発明したスウェーデンのノーベルの遺言でつくられた。授賞式は毎年12月10日。"],
+  ["2026年2月に冬季オリンピック（ミラノ・コルティナ大会）が開かれた国は？", "イタリア", ["フランス", "スイス", "オーストリア"], "日本のメダルは24個（金5・銀7・銅12）で、冬季大会で最多だった。"],
+  ["2026年のサッカーワールドカップを共同で開いた3か国は？", "アメリカ・カナダ・メキシコ", ["アメリカ・ブラジル・アルゼンチン", "日本・韓国・中国", "イギリス・フランス・ドイツ"], "出場国が32から48に増えた初めての大会。決勝ではスペインがアルゼンチンを破って優勝した。"],
+  ["2026年9〜10月に第20回アジア競技大会が開かれた県は？", "愛知県", ["大阪府", "福岡県", "北海道"], "愛知・名古屋大会で、日本の金メダルは83個と過去最多だった。愛知県は中京工業地帯の中心。"],
+  ["2026年1月、上野動物園のパンダが中国に返されたことで、日本にいるパンダは何頭になった？", "0頭", ["1頭", "2頭", "4頭"], "上野動物園の双子のパンダが1月27日に中国へ出発した。日本のパンダが0頭になるのは50年以上ぶり。"],
+];
+
+// ── 節目の年 ──
+const FUSHIME_BANK = [
+  ["2026年11月3日で、公布から80年となったものは？", "日本国憲法", ["大日本帝国憲法", "教育基本法", "民法"], "日本国憲法は1946年11月3日に公布され、1947年5月3日に施行された。"],
+  ["日本国憲法が公布された11月3日は、今は何という祝日？", "文化の日", ["憲法記念日", "勤労感謝の日", "建国記念の日"], "施行された5月3日は憲法記念日。2027年5月3日で施行から80年になる。"],
+  ["1946年4月の戦後初の総選挙で、初めて行われたことは？", "女性が投票し、立候補した", ["18歳以上の人が投票した", "小選挙区比例代表並立制で選挙した", "インターネットで投票した"], "女性の参政権は1945年の選挙法改正で認められ、この選挙で39人の女性議員が当選した。2026年で80年。"],
+  ["1946年から本格的に行われ、地主の土地を国が買い上げて小作人に安く売りわたした改革は？", "農地改革", ["地租改正", "太閤検地", "班田収授"], "この改革で自分の土地をもつ自作農が増えた。2026年で80年。"],
+  ["1956年、日ソ共同宣言に調印した日本の首相は？", "鳩山一郎", ["吉田茂", "佐藤栄作", "田中角栄"], "ソ連との国交が回復し、同じ年に日本は国際連合に加盟した。吉田茂はサンフランシスコ平和条約、佐藤栄作は沖縄返還、田中角栄は日中共同声明。"],
+  ["日ソ共同宣言で、平和条約を結んだ後に日本へ引きわたすとされた島は？", "歯舞群島と色丹島", ["国後島と択捉島", "竹島と尖閣諸島", "沖ノ鳥島と南鳥島"], "北方領土は択捉島・国後島・色丹島・歯舞群島。2026年は日ソ共同宣言から70年。"],
+  ["2026年5月1日で、公式確認から70年となった公害病は？", "水俣病", ["イタイイタイ病", "四日市ぜんそく", "新潟水俣病"], "熊本県水俣市で1956年に公式に確認された。四大公害病の1つ。新潟水俣病は1965年に確認された。"],
+  ["水俣病の原因となった物質は？", "メチル水銀（有機水銀）", ["カドミウム", "亜硫酸ガス", "ダイオキシン"], "工場の排水にふくまれたメチル水銀が魚や貝にたまり、それを食べた人に被害が出た。カドミウムはイタイイタイ病、亜硫酸ガスは四日市ぜんそくの原因。"],
+  ["2026年4月で事故から40年となった、1986年に大事故を起こした原子力発電所がある場所は？", "チョルノービリ（チェルノブイリ）", ["スリーマイル島", "福島", "ザポリージャ"], "今のウクライナにある。スリーマイル島はアメリカで1979年に事故が起きた。"],
+  ["1936年2月26日、陸軍の青年将校らが首相官邸などをおそった事件は？", "二・二六事件", ["五・一五事件", "満州事変", "大逆事件"], "高橋是清大蔵大臣らが殺害され、軍部の発言力が強まった。2026年で90年。五・一五事件は1932年。"],
+  ["1956年の経済白書に書かれ、戦争からの復興が終わったことを表した言葉は？", "もはや戦後ではない", ["所得倍増", "日本列島改造", "欲しがりません勝つまでは"], "このころから高度経済成長が進んだ。2026年で70年。"],
+  ["1976年に明らかになり、田中角栄元首相が逮捕された汚職事件は？", "ロッキード事件", ["リクルート事件", "シーメンス事件", "大逆事件"], "アメリカの航空機会社をめぐる事件。2026年で50年。"],
+  ["1996年の総選挙で初めて行われた、今の衆議院の選挙制度は？", "小選挙区比例代表並立制", ["中選挙区制", "大選挙区制", "比例代表制だけの制度"], "1つの選挙区から1人を選ぶ小選挙区制と、政党の得票に応じて議席を分ける比例代表制を組み合わせた制度。2026年で30年。"],
+  ["2026年は、昭和に改元されてから100年。昭和が始まった年は？", "1926年", ["1912年", "1945年", "1989年"], "1926年12月25日に昭和に改元された。1912年は大正の始まり、1989年は平成の始まり。"],
+  ["2027年で150年となる、西郷隆盛を中心に起こった最後の士族の反乱は？", "西南戦争", ["戊辰戦争", "佐賀の乱", "島原の乱"], "1877年に鹿児島の士族らが起こした。政府軍が勝ち、これ以後、武力による反乱はなくなった。"],
+];
+
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "jiji2027_best_streak";
+const QUIZ_KEY = "rv_jiji2027";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#f97316,#ea580c)";
+
+const BANKS = {
+  seiji: { bank: SEIJI_BANK, color:"#1d4ed8", title:"政治・選挙" },
+  kokusai: { bank: KOKUSAI_BANK, color:"#0891b2", title:"国際" },
+  kurashi: { bank: KURASHI_BANK, color:"#ea580c", title:"くらしと経済" },
+  saigai: { bank: SAIGAI_BANK, color:"#dc2626", title:"災害と環境" },
+  kagaku: { bank: KAGAKU_BANK, color:"#7c3aed", title:"科学・文化・スポーツ" },
+  fushime: { bank: FUSHIME_BANK, color:"#15803d", title:"節目の年" },
+};
+
+function pickProblems(diff, total) {
+  let pool = [];
+  const targets = diff === "mix" ? Object.values(BANKS) : [BANKS[diff]];
+  targets.forEach(({ bank, color, title }) => {
+    bank.forEach(([q, ans, wrongs, exp]) => {
+      const opts = shuffle([ans, ...wrongs.slice(0, 3)]);
+      pool.push({
+        color, title, question: q,
+        options: opts, answer: opts.indexOf(ans),
+        explanation: `【正解】${ans}\n${exp}`,
+      });
+    });
+  });
+  const shuffled = shuffle(pool);
+  total = Math.min(total, shuffled.length);
+  const result = [];
+  const used = new Set();
+  while (result.length < total) {
+    const idx = Math.floor(Math.random() * shuffled.length);
+    if (!used.has(idx) || shuffled.length < total) {
+      used.add(idx);
+      result.push({...shuffled[idx]});
+    }
+  }
+  return result;
+}
+
+function SelectAnswer({ problem, checked, userAnswer, onAnswer }) {
+  return (
+    <div className="select-grid">
+      {problem.options.map((opt, i) => {
+        let cls = "select-btn";
+        if (checked) {
+          if (i === problem.answer) cls += " show-correct";
+          else if (i === userAnswer) cls += " wrong";
+        }
+        return (
+          <button key={i} className={cls} onClick={() => !checked && onAnswer(i)}>
+            <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function App() {
+  const [mode,setMode]         = useState("setup");
+  const [reviewBank,setReviewBank] = useState([]);
+  const [diff,setDiff]         = useState("mix");
+  const [totalQ,setTotalQ]     = useState(10);
+  const [problems,setProblems] = useState([]);
+  const [current,setCurrent]   = useState(0);
+  const [score,setScore]       = useState(0);
+  const [streak,setStreak]     = useState(0);
+  const [best,setBest]         = useState(0);
+  const [checked,setChecked]   = useState(false);
+  const [userAnswer,setUserAnswer] = useState(null);
+  const [celeb,setCeleb]       = useState(false);
+  const [isCorrect,setIsCorrect] = useState(false);
+
+  useEffect(() => {
+    try { const s=localStorage.getItem(STORAGE_KEY); if(s) setBest(parseInt(s)||0); } catch(_) {}
+    setReviewBank(JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]'));
+  }, []);
+  const saveBest = v => { try { localStorage.setItem(STORAGE_KEY,String(v)); } catch(_) {} };
+
+  const startReview = () => {
+    const bank = JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+    setReviewBank(bank);
+    if (bank.length === 0) { setMode("setup"); return; }
+    const reshuffled = bank.map(p => {
+      const correctOpt = p.options[p.answer];
+      const opts = shuffle([...p.options]);
+      return {...p, options:opts, answer:opts.indexOf(correctOpt)};
+    });
+    setProblems(reshuffled);
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("review");
+  };
+
+  const startQuiz = () => {
+    setProblems(pickProblems(diff, totalQ));
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("quiz");
+  };
+
+  const problem = problems[current] || null;
+
+  const handleAnswer = ans => {
+    if (checked) return;
+    setUserAnswer(ans); setChecked(true);
+    const ok = ans === problem.answer;
+    setIsCorrect(ok);
+    if (ok) {
+      setScore(s=>s+1); const ns=streak+1; setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true); setTimeout(()=>setCeleb(false),1800);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        const i=b.findIndex(x=>x._id===id);
+        if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    } else {
+      setStreak(0);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        if(!b.find(x=>x._id===id)){const s={...problem,_id:id,ok:0};b.push(s);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    }
+  };
+
+  const nextQuestion = () => {
+    const _end = current+1 >= problems.length;
+    if (_end && mode==="review") {
+      const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+      setReviewBank([...b]);
+      if(b.length>0){startReview();}else{setMode("graduated");}
+      return;
+    }
+    if (_end) { setMode("result"); return; }
+    setCurrent(c=>c+1);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+  };
+
+  const progress = problem ? (current/problems.length)*100 : 0;
+
+  const DIFF_OPTIONS = [
+    {key:"mix", emoji:"📰", name:"ミックス（全分野）", desc:"全6分野からランダム出題"},
+    {key:"seiji", emoji:"🗳️", name:"政治・選挙", desc:"衆議院の解散と総選挙・特別国会・皇室典範・防災庁"},
+    {key:"kokusai", emoji:"🌐", name:"国際", desc:"中東とホルムズ海峡・G7・NATO・核軍縮・国連"},
+    {key:"kurashi", emoji:"🍚", name:"くらしと経済", desc:"米と食糧法・消費税・円安・出生数・青切符"},
+    {key:"saigai", emoji:"🌋", name:"災害と環境", desc:"令和8年熊本地震・酷暑日・警戒レベル・クマ・トキ"},
+    {key:"kagaku", emoji:"🚀", name:"科学・文化・スポーツ", desc:"飛鳥・藤原の宮都・はやぶさ2・ノーベル賞・五輪"},
+    {key:"fushime", emoji:"📅", name:"節目の年", desc:"憲法公布80年・日ソ共同宣言70年・水俣病70年"},
+  ];
+
+  if (mode === "graduated") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div className="setup-emoji">{"🎓"}</div>
+        <h2 className="setup-title" style={{color:"#7c2d12"}}>{"復習バンク卒業！"}</h2>
+        <p style={{fontSize:"14px",color:"#ea580c",marginBottom:"16px",fontWeight:"bold"}}>{"すべての問題を5回正解しました！"}</p>
+        <div style={{background:"#ffedd5",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#7c2d12",lineHeight:"1.8"}}>{"🌟 時事マスター！"}</div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={()=>setMode("setup")}>{"もどる"}</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "setup") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/shakai-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 社会トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">📰</div>
+        <h1 className="setup-title" style={{color:"#7c2d12"}}>時事問題クイズ</h1>
+        <p className="setup-sub">2027年入試向け・2026年1〜10月の出来事</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}}
+            style={{width:"100%",padding:"14px 16px",borderRadius:"14px",
+              cursor:reviewBank.length>0?"pointer":"default",
+              border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",
+              background:reviewBank.length>0?"#fef2f2":"#f9fafb",
+              display:"flex",alignItems:"center",justifyContent:"space-between",
+              fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}>
+              <div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#b91c1c":"#374151"}}>{"📚 復習モード"}</div>
+              {reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>{"タップして今すぐ開始！"}</div>}
+            </div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>
+              {reviewBank.length>0?reviewBank.length+"問":"なし"}
+            </span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>{"間違えた問題が溜まるとここで復習できます"}</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#ffedd5",border:"1.5px solid #fb923c",color:"#7c2d12"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">分野を選ぶ</div>
+        <div className="diff-btn-row">
+          {DIFF_OPTIONS.map(d=>(
+            <button key={d.key} className="diff-card-btn"
+              style={{background:diff===d.key?"#ffedd5":"#f9fafb",
+                      border:diff===d.key?"2px solid #f97316":"2px solid #e5e7eb",
+                      boxShadow:diff===d.key?"0 3px 0 #f97316":"none"}}
+              onClick={()=>setDiff(d.key)}>
+              <span style={{fontSize:"22px"}}>{d.emoji}</span>
+              <div>
+                <div className="diff-name" style={{color:diff===d.key?"#7c2d12":"#1f2937"}}>{d.name}</div>
+                <div className="diff-desc">{d.desc}</div>
+              </div>
+              {diff===d.key&&<span style={{marginLeft:"auto",fontSize:"18px"}}>✅</span>}
+            </button>
+          ))}
+        </div>
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(
+            <button key={n} className="qcount-btn"
+              style={{border:totalQ===n?"2px solid #f97316":"2px solid #dee2e6",
+                      background:totalQ===n?"#f97316":"#f8f9fa",
+                      color:totalQ===n?"#fff":"#495057",
+                      boxShadow:totalQ===n?"0 3px 0 #ea580c":"none"}}
+              onClick={()=>setTotalQ(n)}>{n}問</button>
+          ))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "result") {
+    const pct = Math.round((score/problems.length)*100);
+    return (
+      <div className="setup-wrap" style={{background:"#fff7ed"}}>
+        <div className="setup-card">
+          <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+          <h2 className="setup-title" style={{color:"#7c2d12"}}>おわり！</h2>
+          <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#f97316"}}>{score}</span> 問正解</p>
+          <div className="pct-bar-bg" style={{background:"#ffedd5"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+          <p className="pct-text">{pct}%</p>
+          <div className="streak-result-row">
+            <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+            <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+          </div>
+          <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+            <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>もう一度</button>
+            <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+          </div>
+          {reviewBank.length>0&&(
+            <button className="start-btn"
+              style={{background:"linear-gradient(135deg,#ef4444,#dc2626)",color:"#fff",boxShadow:"0 4px 0 #991b1b",marginTop:"8px",width:"100%"}}
+              onClick={startReview}>{"続けて復習する 📚 ("}{reviewBank.length}{"問)"}</button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!problem) return null;
+
+  return (
+    <div className="rika-root">
+      {celeb&&(
+        <div className="celeb-overlay">
+          <div className="celeb-box">
+            <div className="celeb-emoji">🎉</div>
+            <div className="celeb-text" style={{color:"#7c2d12"}}>せいかい！</div>
+            <div className="celeb-stars">{randomStars(5)}</div>
+            {streak>=3&&<div className="celeb-streak" style={{background:"#f97316"}}>🔥 {streak}れんぞく！</div>}
+            {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+          </div>
+        </div>
+      )}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg">
+        <div className="progress-fill" style={{background:problem.color,width:`${progress}%`}}/>
+      </div>
+      <div className="problem-card" style={{borderTop:`5px solid ${problem.color}`}}>
+        <div style={{fontWeight:"900",fontSize:"12px",color:problem.color,marginBottom:"8px"}}>{problem.title}</div>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(
+        <>
+          <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>
+            {isCorrect?"⭕ 正解！":"❌ 不正解"}
+          </div>
+          <div className="explanation-card">
+            <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+            {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+          </div>
+          <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={nextQuestion}>
+            {current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
