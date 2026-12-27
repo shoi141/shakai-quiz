@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>世界の国々と日本クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#fff7ed;}
+.rika-root{min-height:100vh;background:#fff7ed;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+.diff-btn-row{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.diff-card-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;cursor:pointer;text-align:left;border:2px solid transparent;font-family:inherit;background:#f9fafb;}
+.diff-card-btn .diff-name{font-weight:900;font-size:15px;}
+.diff-card-btn .diff-desc{font-size:11px;color:#6b7280;margin-top:2px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// [問題文, 正解, 不正解3つ, 解説]
+// ── 東アジア・東南アジア ──
+const HIGASHIASIA_BANK = [
+  ["2023年に中国をこえて、人口が世界一になったとされる国は？","インド",["中国", "アメリカ", "インドネシア"],"国連の推計で、2023年にインドの人口が中国をこえて世界一になったとされる。"],
+  ["中国が外国の企業を呼びこむため、沿岸部に設けた地域は？","経済特区",["自治区", "自然保護区", "排他的経済水域"],"深圳（シェンチェン）などに設けられ、工業が大きく発展した。"],
+  ["中国の首都は？","北京",["上海", "香港", "南京"],"上海は中国最大級の経済都市。"],
+  ["韓国（大韓民国）の首都は？","ソウル",["釜山", "平壌", "仁川"],"平壌は北朝鮮（朝鮮民主主義人民共和国）の首都。"],
+  ["韓国の伝統的な住まいに見られる床暖房は？","オンドル",["ゲル", "ハングル", "チマ・チョゴリ"],"かまどの熱やけむりを床下に通して部屋をあたためる。ゲルはモンゴルの移動式の住居。"],
+  ["韓国で使われている文字は？","ハングル",["漢字だけ", "ひらがな", "アルファベット"],"ハングルは15世紀に朝鮮でつくられた文字。"],
+  ["中国の人口のおよそ9割をしめる民族は？","漢民族",["モンゴル族", "チベット族", "ウイグル族"],"中国には漢民族のほか、50以上の少数民族がくらしている。"],
+  ["中国で人口の増加をおさえるため、1979年ごろから2015年まで行われた政策は？","一人っ子政策",["減反政策", "経済特区", "二期作"],"夫婦の子どもを原則1人にする政策。急速な少子高齢化を招いたため廃止された。"],
+  ["東南アジアの国々が経済や政治で協力するためにつくった組織は？","ASEAN（東南アジア諸国連合）",["EU（ヨーロッパ連合）", "OPEC（石油輸出国機構）", "NATO（北大西洋条約機構）"],"1967年に発足した。タイ・インドネシア・ベトナム・フィリピンなどが加盟している。"],
+  ["マレーシアやインドネシアで大規模に栽培される、植物油の原料になる作物は？","油やし",["てんさい", "オリーブ", "綿花"],"油やしからとれるパーム油は、食用油やせっけんなどに使われる。栽培のための森林伐採が問題になっている。"],
+];
+
+// ── アメリカ合衆国 ──
+const AMERICA_BANK = [
+  ["アメリカ合衆国の首都は？","ワシントンD.C.",["ニューヨーク", "ロサンゼルス", "シカゴ"],"ニューヨークはアメリカ最大の都市で、国際連合の本部がある。"],
+  ["アメリカで、その土地の気候や土に合った作物を大規模に栽培することを何という？","適地適作",["地産地消", "二期作", "近郊農業"],"中央部の平原では小麦やとうもろこし、南部では綿花などが栽培される。"],
+  ["サンフランシスコの近くにある、IT（情報技術）企業が集まる地域は？","シリコンバレー",["シリコンアイランド", "シリコンロード", "サンベルト"],"半導体の原料のシリコンにちなんで名づけられた。"],
+  ["北緯37度付近より南の、温暖で工業が発達した地域は？","サンベルト",["シリコンロード", "太平洋ベルト", "プレーリー"],"土地が広く安いことなどから、航空宇宙産業やIT産業が発達した。"],
+  ["メキシコや中南アメリカなどからアメリカに移り住んだ、スペイン語を話す人々は？","ヒスパニック",["アボリジニ", "マオリ", "イヌイット"],"アメリカの人口にしめるヒスパニックの割合は増え続けている。"],
+  ["日本がとうもろこしを最も多く輸入している国は？","アメリカ",["中国", "インド", "オーストラリア"],"とうもろこしは家畜のえさなどに使われる。大豆や小麦もアメリカからの輸入が多い。"],
+  ["アメリカの通貨で、世界の取り引きで広く使われているものは？","ドル",["ユーロ", "ポンド", "元"],"世界の貿易や金融で広く使われることから、基軸通貨と呼ばれる。"],
+  ["1951年に日本とアメリカが結び、アメリカ軍が日本にとどまることを認めた条約は？","日米安全保障条約",["サンフランシスコ平和条約", "日米和親条約", "日米修好通商条約"],"サンフランシスコ平和条約と同じ日に結ばれた。1960年に改定された。"],
+  ["アメリカ中央部に広がり、小麦やとうもろこしが大規模に栽培される草原は？","プレーリー",["パンパ", "サバナ", "ツンドラ"],"パンパはアルゼンチン、サバナはアフリカなどの熱帯の草原。"],
+  ["アメリカ西部を南北に走る、けわしい山脈は？","ロッキー山脈",["アンデス山脈", "アパラチア山脈", "ヒマラヤ山脈"],"アンデス山脈は南アメリカ大陸の西側を走る。アパラチア山脈はアメリカ東部のなだらかな山脈。"],
+];
+
+// ── オセアニア・南アメリカ ──
+const OCEANIA_BANK = [
+  ["オーストラリアの先住民は？","アボリジニ（アボリジナルピープル）",["マオリ", "ヒスパニック", "イヌイット"],"ニュージーランドの先住民はマオリ。"],
+  ["オーストラリアの首都は？","キャンベラ",["シドニー", "メルボルン", "パース"],"シドニーとメルボルンが首都をあらそったため、その間に計画都市キャンベラがつくられた。"],
+  ["オーストラリアで、12月から2月が夏になる理由は？","南半球にあるから",["赤道の真上にあるから", "日付変更線の東にあるから", "大陸が大きいから"],"南半球では季節が北半球と逆になる。"],
+  ["ブラジルの公用語は？","ポルトガル語",["スペイン語", "英語", "フランス語"],"ブラジルはかつてポルトガルの植民地だった。南アメリカのほかの多くの国はスペイン語。"],
+  ["流域面積が世界一の、南アメリカの川は？","アマゾン川",["ナイル川", "ミシシッピ川", "長江"],"流域には広い熱帯林が広がるが、開発による森林の減少が問題になっている。"],
+  ["ブラジルで、さとうきびなどからつくられ自動車の燃料に使われるものは？","バイオエタノール",["ガソリン", "天然ガス", "石炭"],"植物を原料とするため、二酸化炭素の増加をおさえるとされる。"],
+  ["日本が鶏肉を最も多く輸入している国は？","ブラジル",["タイ", "アメリカ", "中国"],"日本の鶏肉の輸入先は、ブラジルが1位、タイが2位。"],
+  ["明治時代から多くの日本人が移り住み、日系人が世界で最も多い国は？","ブラジル",["アメリカ", "ペルー", "カナダ"],"1908年に最初の移民船「笠戸丸」がブラジルに着いた。"],
+  ["南アメリカ大陸の西側を南北に走る山脈は？","アンデス山脈",["ロッキー山脈", "ヒマラヤ山脈", "アルプス山脈"],"アンデス山脈の高地では、じゃがいもの栽培やリャマ・アルパカの放牧が行われる。"],
+  ["地球上で日本のちょうど反対側（真裏）にあたる場所に最も近いのは？","南アメリカのウルグアイ・ブラジルの沖（大西洋）",["北アメリカのアメリカ合衆国", "オセアニアのオーストラリア", "アフリカのエジプト"],"東京の真裏は南アメリカのウルグアイやブラジルの沖の大西洋上になる。真裏は経度が180度ちがい、北緯と南緯が入れかわる。"],
+];
+
+// ── 中東・アフリカ ──
+const CHUTOU_BANK = [
+  ["イスラム教の最大の聖地メッカがある国は？","サウジアラビア",["イラン", "エジプト", "トルコ"],"イスラム教徒は1日5回、メッカの方角に向かっていのる。"],
+  ["イスラム教の教えで、食べることが禁じられている肉は？","豚肉",["牛肉", "羊肉", "鶏肉"],"イスラム教では豚肉を食べず、酒も飲まない。"],
+  ["イスラム教の教えにしたがって食べてよいと認められた食品を何という？","ハラール",["ベジタリアン", "オーガニック", "ヴィーガン"],"日本でも、ハラールの食事を出す店や空港が増えている。"],
+  ["アフリカ北部に広がる、世界最大級の砂漠は？","サハラ砂漠",["ゴビ砂漠", "アタカマ砂漠", "タクラマカン砂漠"],"サハラ砂漠の南のふちでは、砂漠化が問題になっている。"],
+  ["アフリカ大陸を流れ、長さが世界最長とされる川は？","ナイル川",["アマゾン川", "コンゴ川", "ニジェール川"],"エジプトはナイル川の流域で古代文明が栄えた。"],
+  ["チョコレートの原料、カカオ豆の生産量が世界一の国は？","コートジボワール",["ガーナ", "ナイジェリア", "エジプト"],"2位はガーナ。日本はカカオ豆の多くをガーナから輸入している。"],
+  ["アフリカの多くの国で見られる、特定の農産物や鉱産資源の輸出にたよる経済を何という？","モノカルチャー経済",["混合農業", "適地適作", "加工貿易"],"天候や価格の変化で国の収入が大きく変わってしまう。"],
+  ["金やプラチナ、レアメタルの産出が多く、アフリカで工業が最も進んだ国の一つは？","南アフリカ共和国",["エジプト", "ケニア", "モロッコ"],"かつてアパルトヘイト（人種隔離政策）が行われていた。"],
+  ["ペルシャ湾岸の国々から日本へ原油を運ぶ大型の船は？","タンカー",["コンテナ船", "フェリー", "漁船"],"ペルシャ湾から日本まで約20日かかる。"],
+  ["原油を産出する国々が、生産量や価格について話し合うためにつくった組織は？","OPEC（石油輸出国機構）",["OECD（経済協力開発機構）", "ASEAN（東南アジア諸国連合）", "NATO（北大西洋条約機構）"],"サウジアラビアなど中東の国々が中心になっている。"],
+];
+
+// ── ヨーロッパ・ロシア ──
+const EUROPE_BANK = [
+  ["ヨーロッパの国々が政治や経済でまとまるためにつくった組織は？","EU（ヨーロッパ連合）",["ASEAN（東南アジア諸国連合）", "OPEC（石油輸出国機構）", "APEC（アジア太平洋経済協力）"],"1993年に発足した。加盟国の間では人や物の行き来が自由になっている。"],
+  ["EUの多くの国で使われている共通の通貨は？","ユーロ",["ドル", "ポンド", "元"],"EU加盟国でもユーロを使っていない国がある。"],
+  ["2020年にEUを離脱した国は？","イギリス",["フランス", "ドイツ", "イタリア"],"2016年の国民投票で離脱が決まった。通貨はもともとポンドを使っていた。"],
+  ["ヨーロッパ西部が、高い緯度のわりに冬も温暖な理由は？","暖流の北大西洋海流と偏西風の影響",["寒流と季節風の影響", "赤道に近いから", "標高が高いから"],"ロンドンは北海道よりも北にあるが、冬の寒さは札幌よりおだやか。"],
+  ["夏に乾燥し冬に雨が降る地中海沿岸で、さかんにつくられる作物は？","オリーブ・ぶどう",["米・さとうきび", "小麦・てんさい", "茶・綿花"],"夏の乾燥に強い作物を育てる地中海式農業が行われている。"],
+  ["小麦の生産や輸出が多く、「EUの穀倉」と呼ばれる国は？","フランス",["イギリス", "スイス", "ノルウェー"],"フランスはEU最大の農業国。ワインの生産も多い。"],
+  ["世界で最も面積が広い国は？","ロシア連邦",["カナダ", "中国", "アメリカ"],"ロシアは日本の約45倍の面積を持つ。"],
+  ["ロシア連邦の首都は？","モスクワ",["サンクトペテルブルク", "ウラジオストク", "キーウ"],"ウラジオストクは日本海に面した港町。"],
+  ["ライン川やドナウ川のように、いくつもの国を流れ、外国の船も自由に通れる川を何という？","国際河川",["運河", "支流", "内陸河川"],"ライン川はスイス・ドイツ・フランス・オランダなどを流れる。"],
+  ["北ヨーロッパなどで、夏に太陽が一日中しずまない現象は？","白夜",["極夜", "オーロラ", "偏西風"],"冬に太陽がほとんどのぼらない現象は極夜という。"],
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "sekai_best_streak";
+const QUIZ_KEY = "rv_sekai";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#f97316,#ea580c)";
+
+const BANKS = {
+  higashiasia: { bank: HIGASHIASIA_BANK, color:"#1d4ed8", title:"東アジア・東南アジア" },
+  america: { bank: AMERICA_BANK, color:"#0891b2", title:"アメリカ合衆国" },
+  oceania: { bank: OCEANIA_BANK, color:"#7c3aed", title:"オセアニア・南アメリカ" },
+  chutou: { bank: CHUTOU_BANK, color:"#059669", title:"中東・アフリカ" },
+  europe: { bank: EUROPE_BANK, color:"#b45309", title:"ヨーロッパ・ロシア" },
+};
+
+function pickProblems(diff, total) {
+  let pool = [];
+  const targets = diff === "mix" ? Object.values(BANKS) : [BANKS[diff]];
+  targets.forEach(({ bank, color, title }) => {
+    bank.forEach(([q, ans, wrongs, exp]) => {
+      const opts = shuffle([ans, ...wrongs.slice(0, 3)]);
+      pool.push({
+        color, title, question: q,
+        options: opts, answer: opts.indexOf(ans),
+        explanation: `【正解】${ans}\n${exp}`,
+      });
+    });
+  });
+  const shuffled = shuffle(pool);
+  const result = [];
+  const used = new Set();
+  while (result.length < total) {
+    const idx = Math.floor(Math.random() * shuffled.length);
+    if (!used.has(idx) || shuffled.length < total) {
+      used.add(idx);
+      result.push({...shuffled[idx]});
+    }
+  }
+  return result;
+}
+
+function SelectAnswer({ problem, checked, userAnswer, onAnswer }) {
+  return (
+    <div className="select-grid">
+      {problem.options.map((opt, i) => {
+        let cls = "select-btn";
+        if (checked) {
+          if (i === problem.answer) cls += " show-correct";
+          else if (i === userAnswer) cls += " wrong";
+        }
+        return (
+          <button key={i} className={cls} onClick={() => !checked && onAnswer(i)}>
+            <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function App() {
+  const [mode,setMode]         = useState("setup");
+  const [reviewBank,setReviewBank] = useState([]);
+  const [diff,setDiff]         = useState("mix");
+  const [totalQ,setTotalQ]     = useState(10);
+  const [problems,setProblems] = useState([]);
+  const [current,setCurrent]   = useState(0);
+  const [score,setScore]       = useState(0);
+  const [streak,setStreak]     = useState(0);
+  const [best,setBest]         = useState(0);
+  const [checked,setChecked]   = useState(false);
+  const [userAnswer,setUserAnswer] = useState(null);
+  const [celeb,setCeleb]       = useState(false);
+  const [isCorrect,setIsCorrect] = useState(false);
+
+  useEffect(() => {
+    try { const s=localStorage.getItem(STORAGE_KEY); if(s) setBest(parseInt(s)||0); } catch(_) {}
+    setReviewBank(JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]'));
+  }, []);
+  const saveBest = v => { try { localStorage.setItem(STORAGE_KEY,String(v)); } catch(_) {} };
+
+  const startReview = () => {
+    const bank = JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+    setReviewBank(bank);
+    if (bank.length === 0) { setMode("setup"); return; }
+    const reshuffled = bank.map(p => {
+      const correctOpt = p.options[p.answer];
+      const opts = shuffle([...p.options]);
+      return {...p, options:opts, answer:opts.indexOf(correctOpt)};
+    });
+    setProblems(reshuffled);
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("review");
+  };
+
+  const startQuiz = () => {
+    setProblems(pickProblems(diff, totalQ));
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("quiz");
+  };
+
+  const problem = problems[current] || null;
+
+  const handleAnswer = ans => {
+    if (checked) return;
+    setUserAnswer(ans); setChecked(true);
+    const ok = ans === problem.answer;
+    setIsCorrect(ok);
+    if (ok) {
+      setScore(s=>s+1); const ns=streak+1; setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true); setTimeout(()=>setCeleb(false),1800);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        const i=b.findIndex(x=>x._id===id);
+        if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    } else {
+      setStreak(0);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        if(!b.find(x=>x._id===id)){const s={...problem,_id:id,ok:0};b.push(s);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    }
+  };
+
+  const nextQuestion = () => {
+    const _end = current+1 >= problems.length;
+    if (_end && mode==="review") {
+      const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+      setReviewBank([...b]);
+      if(b.length>0){startReview();}else{setMode("graduated");}
+      return;
+    }
+    if (_end) { setMode("result"); return; }
+    setCurrent(c=>c+1);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+  };
+
+  const progress = problem ? (current/problems.length)*100 : 0;
+
+  const DIFF_OPTIONS = [
+    {key:"mix", emoji:"🌏", name:"ミックス（全分野）", desc:"全5分野からランダム出題"},
+    {key:"higashiasia", emoji:"🐼", name:"東アジア・東南アジア", desc:"中国・韓国・東南アジアの国々"},
+    {key:"america", emoji:"🗽", name:"アメリカ合衆国", desc:"農業・工業・日本との関係"},
+    {key:"oceania", emoji:"🦘", name:"オセアニア・南アメリカ", desc:"オーストラリア・ブラジルと日本"},
+    {key:"chutou", emoji:"🐪", name:"中東・アフリカ", desc:"イスラム教・石油・砂漠・アフリカの産業"},
+    {key:"europe", emoji:"🏰", name:"ヨーロッパ・ロシア", desc:"EU・気候と農業・ロシア"},
+  ];
+
+  if (mode === "graduated") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div className="setup-emoji">{"🎓"}</div>
+        <h2 className="setup-title" style={{color:"#7c2d12"}}>{"復習バンク卒業！"}</h2>
+        <p style={{fontSize:"14px",color:"#ea580c",marginBottom:"16px",fontWeight:"bold"}}>{"すべての問題を5回正解しました！"}</p>
+        <div style={{background:"#ffedd5",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#7c2d12",lineHeight:"1.8"}}>{"🌟 世界マスター！"}</div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={()=>setMode("setup")}>{"もどる"}</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "setup") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/shakai-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 社会トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🌏</div>
+        <h1 className="setup-title" style={{color:"#7c2d12"}}>世界の国々と日本クイズ</h1>
+        <p className="setup-sub">アジア・アメリカ・オセアニア・南アメリカ・中東・アフリカ・ヨーロッパ</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}}
+            style={{width:"100%",padding:"14px 16px",borderRadius:"14px",
+              cursor:reviewBank.length>0?"pointer":"default",
+              border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",
+              background:reviewBank.length>0?"#fef2f2":"#f9fafb",
+              display:"flex",alignItems:"center",justifyContent:"space-between",
+              fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}>
+              <div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#b91c1c":"#374151"}}>{"📚 復習モード"}</div>
+              {reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>{"タップして今すぐ開始！"}</div>}
+            </div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>
+              {reviewBank.length>0?reviewBank.length+"問":"なし"}
+            </span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>{"間違えた問題が溜まるとここで復習できます"}</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#ffedd5",border:"1.5px solid #fb923c",color:"#7c2d12"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">分野を選ぶ</div>
+        <div className="diff-btn-row">
+          {DIFF_OPTIONS.map(d=>(
+            <button key={d.key} className="diff-card-btn"
+              style={{background:diff===d.key?"#ffedd5":"#f9fafb",
+                      border:diff===d.key?"2px solid #f97316":"2px solid #e5e7eb",
+                      boxShadow:diff===d.key?"0 3px 0 #f97316":"none"}}
+              onClick={()=>setDiff(d.key)}>
+              <span style={{fontSize:"22px"}}>{d.emoji}</span>
+              <div>
+                <div className="diff-name" style={{color:diff===d.key?"#7c2d12":"#1f2937"}}>{d.name}</div>
+                <div className="diff-desc">{d.desc}</div>
+              </div>
+              {diff===d.key&&<span style={{marginLeft:"auto",fontSize:"18px"}}>✅</span>}
+            </button>
+          ))}
+        </div>
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(
+            <button key={n} className="qcount-btn"
+              style={{border:totalQ===n?"2px solid #f97316":"2px solid #dee2e6",
+                      background:totalQ===n?"#f97316":"#f8f9fa",
+                      color:totalQ===n?"#fff":"#495057",
+                      boxShadow:totalQ===n?"0 3px 0 #ea580c":"none"}}
+              onClick={()=>setTotalQ(n)}>{n}問</button>
+          ))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "result") {
+    const pct = Math.round((score/problems.length)*100);
+    return (
+      <div className="setup-wrap" style={{background:"#fff7ed"}}>
+        <div className="setup-card">
+          <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+          <h2 className="setup-title" style={{color:"#7c2d12"}}>おわり！</h2>
+          <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#f97316"}}>{score}</span> 問正解</p>
+          <div className="pct-bar-bg" style={{background:"#ffedd5"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+          <p className="pct-text">{pct}%</p>
+          <div className="streak-result-row">
+            <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+            <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+          </div>
+          <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+            <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>もう一度</button>
+            <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+          </div>
+          {reviewBank.length>0&&(
+            <button className="start-btn"
+              style={{background:"linear-gradient(135deg,#ef4444,#dc2626)",color:"#fff",boxShadow:"0 4px 0 #991b1b",marginTop:"8px",width:"100%"}}
+              onClick={startReview}>{"続けて復習する 📚 ("}{reviewBank.length}{"問)"}</button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!problem) return null;
+
+  return (
+    <div className="rika-root">
+      {celeb&&(
+        <div className="celeb-overlay">
+          <div className="celeb-box">
+            <div className="celeb-emoji">🎉</div>
+            <div className="celeb-text" style={{color:"#7c2d12"}}>せいかい！</div>
+            <div className="celeb-stars">{randomStars(5)}</div>
+            {streak>=3&&<div className="celeb-streak" style={{background:"#f97316"}}>🔥 {streak}れんぞく！</div>}
+            {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+          </div>
+        </div>
+      )}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg">
+        <div className="progress-fill" style={{background:problem.color,width:`${progress}%`}}/>
+      </div>
+      <div className="problem-card" style={{borderTop:`5px solid ${problem.color}`}}>
+        <div style={{fontWeight:"900",fontSize:"12px",color:problem.color,marginBottom:"8px"}}>{problem.title}</div>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(
+        <>
+          <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>
+            {isCorrect?"⭕ 正解！":"❌ 不正解"}
+          </div>
+          <div className="explanation-card">
+            <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+            {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+          </div>
+          <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={nextQuestion}>
+            {current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
