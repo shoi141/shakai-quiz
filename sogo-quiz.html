@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>入試形式チャレンジ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#fff7ed;}
+.rika-root{min-height:100vh;background:#fff7ed;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+.diff-btn-row{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.diff-card-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;cursor:pointer;text-align:left;border:2px solid transparent;font-family:inherit;background:#f9fafb;}
+.diff-card-btn .diff-name{font-weight:900;font-size:15px;}
+.diff-card-btn .diff-desc{font-size:11px;color:#6b7280;margin-top:2px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// [問題文, 正解, 不正解3つ, 解説]
+// ── 正しいもの・誤っているもの ──
+const SEIGO_BANK = [
+  ["日本国憲法について、正しいものを選びなさい。","天皇は国の政治に関する権限を持たない",["天皇が内閣総理大臣を指名する", "国会議員の任期は全員6年である", "憲法改正は国会の議決だけで成立する"],"内閣総理大臣は国会が指名し天皇が任命する。衆議院議員は4年、参議院議員は6年。憲法改正には国民投票が必要。"],
+  ["国会について、誤っているものを選びなさい。","参議院には解散がある",["衆議院議員の任期は4年である", "予算は先に衆議院で審議する", "国会は国の唯一の立法機関である"],"解散があるのは衆議院だけ。参議院は任期6年で解散はない。"],
+  ["地方自治について、正しいものを選びなさい。","住民は首長を直接選挙で選ぶ",["都道府県知事は都道府県議会が指名する", "条例は国会が定める", "地方議会議員の被選挙権は満30歳以上である"],"首長も議員も住民が直接選ぶ（二元代表制）。条例は地方議会が定める。地方議会議員の被選挙権は満25歳以上。"],
+  ["日本の地形について、誤っているものを選びなさい。","日本の川は、大陸の川に比べて長く流れがゆるやかである",["国土の約4分の3が山地である", "日本で最も長い川は信濃川である", "日本アルプスは中部地方にある"],"日本の川は短く流れが急。山地が多く、海までのきょりが短いため。"],
+  ["日本の気候について、正しいものを選びなさい。","日本海側は、冬に北西の季節風の影響で雪が多い",["瀬戸内は一年中雨が多い", "北海道は梅雨がはっきりしている", "太平洋側は冬に雪が多い"],"瀬戸内は一年中雨が少ない。北海道は梅雨がはっきりしない。太平洋側の冬は晴れて乾燥する。"],
+  ["日本の工業について、誤っているものを選びなさい。","北関東工業地域では、工場の多くが臨海部に集まっている",["中京工業地帯は製造品出荷額が全国一である", "京葉工業地域は化学工業の割合が高い", "工業地帯・地域の多くが太平洋ベルトにある"],"北関東工業地域は内陸型の工業地域。高速道路の整備で工場が進出した。"],
+  ["裁判について、正しいものを選びなさい。","裁判員制度は、重大な刑事事件の第一審で行われる",["民事裁判にも裁判員が参加する", "最高裁判所の裁判官は国会議員の選挙で選ばれる", "三審制では何回でも裁判を受けられる"],"裁判員は刑事裁判の第一審だけに参加する。最高裁判所の長官は内閣が指名し、他の裁判官は内閣が任命する。"],
+  ["社会保障について、誤っているものを選びなさい。","介護保険の保険料は20歳から納める",["生活保護は公的扶助にふくまれる", "年金保険は社会保険の一つである", "社会保障は憲法第25条の生存権にもとづく"],"介護保険の保険料は40歳以上の人が納める。"],
+  ["日本の貿易について、正しいものを選びなさい。","原油の多くを中東の国々から輸入している",["最大の貿易相手国はイギリスである", "輸出品の1位は衣類である", "鉄鉱石の多くをサウジアラビアから輸入している"],"最大の貿易相手国は中国、輸出品の1位は自動車、鉄鉱石の主な輸入先はオーストラリアとブラジル。"],
+  ["国際連合について、誤っているものを選びなさい。","日本は安全保障理事会の常任理事国である",["本部はニューヨークにある", "総会では加盟国が1国1票を持つ", "ユニセフは子どもを守る活動をする機関である"],"常任理事国はアメリカ・イギリス・フランス・ロシア・中国の5か国。日本は非常任理事国に選ばれたことがある。"],
+];
+
+// ── 地理と政治をまたぐ問題 ──
+const FUKUGO_BANK = [
+  ["東京から南に約1700km、日本の最も南にある沖ノ鳥島で護岸工事が行われた理由は？","島が波でけずられてなくなると、周りの排他的経済水域を失うから",["観光用の海水浴場をつくるため", "石油を掘るための基地をつくるため", "人が住む町をつくるため"],"沖ノ鳥島は東京都に属する。島の周りに約40万km²の排他的経済水域がある。"],
+  ["再生可能エネルギーを広げるため2012年に始まった、電力会社が決まった価格で電気を買い取る制度は？","固定価格買取制度",["減反政策", "軽減税率", "地産地消"],"太陽光発電などでつくった電気を、国が決めた価格で一定期間買い取るしくみ。"],
+  ["東日本大震災からの復興を進めるため、2012年に設けられた役所は？","復興庁",["デジタル庁", "こども家庭庁", "消防庁"],"復興庁は被災地の復興に関する国の仕事をまとめて担当している。"],
+  ["四大公害病などの問題を受けて、1967年に制定された法律は？","公害対策基本法",["環境基本法", "地方自治法", "消費者基本法"],"1993年に、地球環境問題もふくめた環境基本法に引きつがれた。"],
+  ["公害問題に取り組むため1971年に設置され、2001年に省になった役所は？","環境庁（今の環境省）",["厚生省（今の厚生労働省）", "通商産業省（今の経済産業省）", "国土庁（今の国土交通省）"],"2001年の中央省庁の再編で環境省になった。"],
+  ["地震や洪水などで予想される被害の範囲や避難場所を示した地図は？","ハザードマップ",["地形図", "白地図", "路線図"],"市区町村が作成している。自分の住む地域の危険を知るのに役立つ。"],
+  ["1997年に京都で開かれた会議で採択され、先進国に温室効果ガスの削減を義務づけた取り決めは？","京都議定書",["パリ協定", "ラムサール条約", "ワシントン条約"],"2015年のパリ協定では、発展途上国もふくむすべての国が削減の目標を立てることになった。"],
+  ["水鳥が集まる湿地を守るための条約で、釧路湿原が日本で最初に登録されたものは？","ラムサール条約",["ワシントン条約", "世界遺産条約", "京都議定書"],"釧路湿原は1980年に登録された。ワシントン条約は絶滅のおそれのある動植物の取り引きを規制する条約。"],
+  ["2022年4月から、成年年齢（大人とされる年齢）は何歳になった？","18歳",["20歳", "16歳", "19歳"],"民法の改正で20歳から18歳に引き下げられた。親の同意なしに契約できるようになる。お酒やたばこは20歳のまま。"],
+  ["消費者が訪問販売などで契約したとき、一定の期間内なら無条件で契約を取り消せる制度は？","クーリング・オフ",["リコール", "インフォームド・コンセント", "パリ協定"],"訪問販売や電話勧誘販売では、原則として8日以内なら取り消せる。"],
+];
+
+// ── 環境・防災・少子高齢化 ──
+const KADAI_BANK = [
+  ["子どもの数が減り、高齢者の割合が増えていくことを何という？","少子高齢化",["過密化", "ドーナツ化現象", "核家族化"],"年金や医療などの社会保障の費用が増え、働く世代の負担が大きくなることが課題。"],
+  ["一人の女性が一生のうちに産む子どもの数の平均を表す数字は？","合計特殊出生率",["出生数", "平均寿命", "人口密度"],"2024年は1.15で過去最低（厚生労働省）。人口を保つにはおよそ2.07が必要とされる。"],
+  ["地震のあと、海水が高い波となって陸地に押し寄せる災害は？","津波",["高潮", "液状化現象", "土石流"],"地震のゆれを感じたら、すぐに高い場所へ避難することが大切。"],
+  ["埋め立て地などで、地震のゆれによって地面が泥水のようになる現象は？","液状化現象",["津波", "地盤沈下", "火砕流"],"建物がかたむいたり、マンホールが浮き上がったりする。"],
+  ["台風などで気圧が下がり、強い風がふきよせて海面が高くなる現象は？","高潮",["津波", "赤潮", "洪水"],"高潮は台風のときに起こりやすい。地震が原因で起こる津波とのちがいに注意。"],
+  ["3Rのうち、ごみそのものを減らすことを何という？","リデュース",["リユース", "リサイクル", "レンタル"],"リデュース（減らす）・リユース（くり返し使う）・リサイクル（資源として再利用する）。"],
+  ["地球温暖化の主な原因と考えられている気体は？","二酸化炭素などの温室効果ガス",["酸素", "窒素", "水素"],"石炭や石油などの化石燃料を燃やすと二酸化炭素が出る。"],
+  ["災害のとき、地域の人どうしが助け合うことを何という？","共助",["自助", "公助", "扶助"],"自分の身は自分で守る「自助」、地域で助け合う「共助」、国や自治体が助ける「公助」。"],
+  ["温室効果ガスの排出量と吸収量を差し引きで実質ゼロにすることを何という？","カーボンニュートラル",["フードマイレージ", "モーダルシフト", "ヒートアイランド"],"日本は2050年までにカーボンニュートラルを実現する目標をかかげている。"],
+  ["観光客が増えすぎ、混雑やごみなどで住民の生活に影響が出ることを何という？","オーバーツーリズム",["グリーンツーリズム", "ドーナツ化現象", "ユニバーサルデザイン"],"京都や鎌倉などで問題になっている。グリーンツーリズムは農村で自然や文化を楽しむ旅行。"],
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "sogo_best_streak";
+const QUIZ_KEY = "rv_sogo";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#f97316,#ea580c)";
+
+const BANKS = {
+  seigo: { bank: SEIGO_BANK, color:"#1d4ed8", title:"正しいもの・誤っているもの" },
+  fukugo: { bank: FUKUGO_BANK, color:"#0891b2", title:"地理と政治をまたぐ問題" },
+  kadai: { bank: KADAI_BANK, color:"#7c3aed", title:"環境・防災・少子高齢化" },
+};
+
+function pickProblems(diff, total) {
+  let pool = [];
+  const targets = diff === "mix" ? Object.values(BANKS) : [BANKS[diff]];
+  targets.forEach(({ bank, color, title }) => {
+    bank.forEach(([q, ans, wrongs, exp]) => {
+      const opts = shuffle([ans, ...wrongs.slice(0, 3)]);
+      pool.push({
+        color, title, question: q,
+        options: opts, answer: opts.indexOf(ans),
+        explanation: `【正解】${ans}\n${exp}`,
+      });
+    });
+  });
+  const shuffled = shuffle(pool);
+  const result = [];
+  const used = new Set();
+  while (result.length < total) {
+    const idx = Math.floor(Math.random() * shuffled.length);
+    if (!used.has(idx) || shuffled.length < total) {
+      used.add(idx);
+      result.push({...shuffled[idx]});
+    }
+  }
+  return result;
+}
+
+function SelectAnswer({ problem, checked, userAnswer, onAnswer }) {
+  return (
+    <div className="select-grid">
+      {problem.options.map((opt, i) => {
+        let cls = "select-btn";
+        if (checked) {
+          if (i === problem.answer) cls += " show-correct";
+          else if (i === userAnswer) cls += " wrong";
+        }
+        return (
+          <button key={i} className={cls} onClick={() => !checked && onAnswer(i)}>
+            <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function App() {
+  const [mode,setMode]         = useState("setup");
+  const [reviewBank,setReviewBank] = useState([]);
+  const [diff,setDiff]         = useState("mix");
+  const [totalQ,setTotalQ]     = useState(10);
+  const [problems,setProblems] = useState([]);
+  const [current,setCurrent]   = useState(0);
+  const [score,setScore]       = useState(0);
+  const [streak,setStreak]     = useState(0);
+  const [best,setBest]         = useState(0);
+  const [checked,setChecked]   = useState(false);
+  const [userAnswer,setUserAnswer] = useState(null);
+  const [celeb,setCeleb]       = useState(false);
+  const [isCorrect,setIsCorrect] = useState(false);
+
+  useEffect(() => {
+    try { const s=localStorage.getItem(STORAGE_KEY); if(s) setBest(parseInt(s)||0); } catch(_) {}
+    setReviewBank(JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]'));
+  }, []);
+  const saveBest = v => { try { localStorage.setItem(STORAGE_KEY,String(v)); } catch(_) {} };
+
+  const startReview = () => {
+    const bank = JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+    setReviewBank(bank);
+    if (bank.length === 0) { setMode("setup"); return; }
+    const reshuffled = bank.map(p => {
+      const correctOpt = p.options[p.answer];
+      const opts = shuffle([...p.options]);
+      return {...p, options:opts, answer:opts.indexOf(correctOpt)};
+    });
+    setProblems(reshuffled);
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("review");
+  };
+
+  const startQuiz = () => {
+    setProblems(pickProblems(diff, totalQ));
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("quiz");
+  };
+
+  const problem = problems[current] || null;
+
+  const handleAnswer = ans => {
+    if (checked) return;
+    setUserAnswer(ans); setChecked(true);
+    const ok = ans === problem.answer;
+    setIsCorrect(ok);
+    if (ok) {
+      setScore(s=>s+1); const ns=streak+1; setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true); setTimeout(()=>setCeleb(false),1800);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        const i=b.findIndex(x=>x._id===id);
+        if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    } else {
+      setStreak(0);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        if(!b.find(x=>x._id===id)){const s={...problem,_id:id,ok:0};b.push(s);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    }
+  };
+
+  const nextQuestion = () => {
+    const _end = current+1 >= problems.length;
+    if (_end && mode==="review") {
+      const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+      setReviewBank([...b]);
+      if(b.length>0){startReview();}else{setMode("graduated");}
+      return;
+    }
+    if (_end) { setMode("result"); return; }
+    setCurrent(c=>c+1);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+  };
+
+  const progress = problem ? (current/problems.length)*100 : 0;
+
+  const DIFF_OPTIONS = [
+    {key:"mix", emoji:"🎯", name:"ミックス（全分野）", desc:"全3分野からランダム出題"},
+    {key:"seigo", emoji:"✅", name:"正しいもの・誤っているもの", desc:"入試でよく出る「正しいものを選べ」「誤っているものを選べ」"},
+    {key:"fukugo", emoji:"🔗", name:"地理と政治をまたぐ問題", desc:"環境・資源・災害と国の取り組み"},
+    {key:"kadai", emoji:"🌏", name:"環境・防災・少子高齢化", desc:"現代の日本の課題と取り組み"},
+  ];
+
+  if (mode === "graduated") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div className="setup-emoji">{"🎓"}</div>
+        <h2 className="setup-title" style={{color:"#7c2d12"}}>{"復習バンク卒業！"}</h2>
+        <p style={{fontSize:"14px",color:"#ea580c",marginBottom:"16px",fontWeight:"bold"}}>{"すべての問題を5回正解しました！"}</p>
+        <div style={{background:"#ffedd5",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#7c2d12",lineHeight:"1.8"}}>{"🌟 入試チャレンジ達成！"}</div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={()=>setMode("setup")}>{"もどる"}</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "setup") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/shakai-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 社会トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🎯</div>
+        <h1 className="setup-title" style={{color:"#7c2d12"}}>入試形式チャレンジ</h1>
+        <p className="setup-sub">正誤問題・地理と政治をまたぐ問題・現代の課題</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}}
+            style={{width:"100%",padding:"14px 16px",borderRadius:"14px",
+              cursor:reviewBank.length>0?"pointer":"default",
+              border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",
+              background:reviewBank.length>0?"#fef2f2":"#f9fafb",
+              display:"flex",alignItems:"center",justifyContent:"space-between",
+              fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}>
+              <div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#b91c1c":"#374151"}}>{"📚 復習モード"}</div>
+              {reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>{"タップして今すぐ開始！"}</div>}
+            </div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>
+              {reviewBank.length>0?reviewBank.length+"問":"なし"}
+            </span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>{"間違えた問題が溜まるとここで復習できます"}</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#ffedd5",border:"1.5px solid #fb923c",color:"#7c2d12"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">分野を選ぶ</div>
+        <div className="diff-btn-row">
+          {DIFF_OPTIONS.map(d=>(
+            <button key={d.key} className="diff-card-btn"
+              style={{background:diff===d.key?"#ffedd5":"#f9fafb",
+                      border:diff===d.key?"2px solid #f97316":"2px solid #e5e7eb",
+                      boxShadow:diff===d.key?"0 3px 0 #f97316":"none"}}
+              onClick={()=>setDiff(d.key)}>
+              <span style={{fontSize:"22px"}}>{d.emoji}</span>
+              <div>
+                <div className="diff-name" style={{color:diff===d.key?"#7c2d12":"#1f2937"}}>{d.name}</div>
+                <div className="diff-desc">{d.desc}</div>
+              </div>
+              {diff===d.key&&<span style={{marginLeft:"auto",fontSize:"18px"}}>✅</span>}
+            </button>
+          ))}
+        </div>
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(
+            <button key={n} className="qcount-btn"
+              style={{border:totalQ===n?"2px solid #f97316":"2px solid #dee2e6",
+                      background:totalQ===n?"#f97316":"#f8f9fa",
+                      color:totalQ===n?"#fff":"#495057",
+                      boxShadow:totalQ===n?"0 3px 0 #ea580c":"none"}}
+              onClick={()=>setTotalQ(n)}>{n}問</button>
+          ))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "result") {
+    const pct = Math.round((score/problems.length)*100);
+    return (
+      <div className="setup-wrap" style={{background:"#fff7ed"}}>
+        <div className="setup-card">
+          <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+          <h2 className="setup-title" style={{color:"#7c2d12"}}>おわり！</h2>
+          <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#f97316"}}>{score}</span> 問正解</p>
+          <div className="pct-bar-bg" style={{background:"#ffedd5"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+          <p className="pct-text">{pct}%</p>
+          <div className="streak-result-row">
+            <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+            <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+          </div>
+          <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+            <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>もう一度</button>
+            <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+          </div>
+          {reviewBank.length>0&&(
+            <button className="start-btn"
+              style={{background:"linear-gradient(135deg,#ef4444,#dc2626)",color:"#fff",boxShadow:"0 4px 0 #991b1b",marginTop:"8px",width:"100%"}}
+              onClick={startReview}>{"続けて復習する 📚 ("}{reviewBank.length}{"問)"}</button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!problem) return null;
+
+  return (
+    <div className="rika-root">
+      {celeb&&(
+        <div className="celeb-overlay">
+          <div className="celeb-box">
+            <div className="celeb-emoji">🎉</div>
+            <div className="celeb-text" style={{color:"#7c2d12"}}>せいかい！</div>
+            <div className="celeb-stars">{randomStars(5)}</div>
+            {streak>=3&&<div className="celeb-streak" style={{background:"#f97316"}}>🔥 {streak}れんぞく！</div>}
+            {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+          </div>
+        </div>
+      )}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg">
+        <div className="progress-fill" style={{background:problem.color,width:`${progress}%`}}/>
+      </div>
+      <div className="problem-card" style={{borderTop:`5px solid ${problem.color}`}}>
+        <div style={{fontWeight:"900",fontSize:"12px",color:problem.color,marginBottom:"8px"}}>{problem.title}</div>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(
+        <>
+          <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>
+            {isCorrect?"⭕ 正解！":"❌ 不正解"}
+          </div>
+          <div className="explanation-card">
+            <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+            {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+          </div>
+          <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={nextQuestion}>
+            {current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

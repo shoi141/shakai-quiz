@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>産業と資源クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#fff7ed;}
+.rika-root{min-height:100vh;background:#fff7ed;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+.diff-btn-row{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.diff-card-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;cursor:pointer;text-align:left;border:2px solid transparent;font-family:inherit;background:#f9fafb;}
+.diff-card-btn .diff-name{font-weight:900;font-size:15px;}
+.diff-card-btn .diff-desc{font-size:11px;color:#6b7280;margin-top:2px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// [問題文, 正解, 不正解3つ, 解説]
+// ── 水産業 ──
+const SUISAN_BANK = [
+  ["沿岸から200海里（約370km）までの、水産資源や鉱産資源を沿岸国が利用できる水域は？","排他的経済水域",["領海", "公海", "領空"],"領海は沿岸から12海里まで。排他的経済水域では、ほかの国が勝手に魚をとることはできない。"],
+  ["日本の漁業のうち、漁獲量が最も多いのは？","沖合漁業",["遠洋漁業", "沿岸漁業", "養殖業"],"沖合漁業は日本の近海で数日かけて行う漁業。いわし・さば・さんまなどをとる。"],
+  ["1970年代から漁獲量が大きく減った漁業は？","遠洋漁業",["沖合漁業", "沿岸漁業", "養殖業"],"各国が200海里の排他的経済水域を設けたことや、石油危機で燃料が値上がりしたことが原因。"],
+  ["卵からかえした稚魚や稚貝を海や川に放流し、大きくなってからとる漁業は？","栽培漁業",["養殖業", "遠洋漁業", "沖合漁業"],"さけ・ます・ひらめなどで行われる。いけすで出荷まで育てる養殖業とのちがいに注意。"],
+  ["いけすなどで、魚や貝を出荷できる大きさになるまで育てる漁業は？","養殖業",["栽培漁業", "沿岸漁業", "遠洋漁業"],"ぶり・まだい・かき・ほたて・のり・真珠などが養殖されている。"],
+  ["かきの養殖が盛んで、収穫量が全国一の県は？","広島県",["宮城県", "岡山県", "三重県"],"広島湾の波のおだやかな海でいかだを使った養殖が行われ、全国の半分以上をしめる。"],
+  ["陸奥湾でほたての養殖が盛んな県は？","青森県",["広島県", "愛媛県", "佐賀県"],"ほたての養殖は青森県の陸奥湾と北海道のサロマ湖・噴火湾などで盛ん。"],
+  ["佐賀・福岡・熊本・長崎の4県に囲まれ、のりの養殖が盛んな海は？","有明海",["陸奥湾", "若狭湾", "駿河湾"],"有明海は干満の差が大きく、のりの養殖に向いている。"],
+  ["暖流と寒流がぶつかり、プランクトンが多く集まって好漁場となるところは？","潮目（潮境）",["大陸棚", "海溝", "三角州"],"三陸沖は日本海流（黒潮）と千島海流（親潮）がぶつかる潮目で、世界有数の好漁場。"],
+  ["水深200mくらいまでの浅くゆるやかな海底で、よい漁場になるところは？","大陸棚",["海溝", "潮目", "排他的経済水域"],"大陸棚は日光が届きやすくプランクトンが多い。東シナ海に広く広がっている。"],
+];
+
+// ── 林業 ──
+const RINGYO_BANK = [
+  ["日本の国土にしめる森林の割合は？","約3分の2",["約3分の1", "約2分の1", "約4分の1"],"日本は国土の約3分の2が森林におおわれた、世界でも森林の割合が高い国。"],
+  ["天然の三大美林の正しい組み合わせは？","青森ひば・秋田すぎ・木曽ひのき",["天竜すぎ・尾鷲ひのき・吉野すぎ", "屋久すぎ・秋田すぎ・吉野すぎ", "木曽ひのき・天竜すぎ・青森ひば"],"天然の三大美林は自然に育った森林。人工の三大美林は天竜すぎ（静岡）・尾鷲ひのき（三重）・吉野すぎ（奈良）。"],
+  ["人工の三大美林の正しい組み合わせは？","天竜すぎ・尾鷲ひのき・吉野すぎ",["青森ひば・秋田すぎ・木曽ひのき", "屋久すぎ・秋田すぎ・吉野すぎ", "天竜すぎ・木曽ひのき・青森ひば"],"人に植えられて育った森林。天竜すぎは静岡県、尾鷲ひのきは三重県、吉野すぎは奈良県。"],
+  ["吉野すぎの産地がある県は？","奈良県",["和歌山県", "三重県", "静岡県"],"紀伊山地の奈良県吉野地方では、古くから植林が行われてきた。"],
+  ["木がよく育つように、弱った木や余分な木を切って間をあけることを何という？","間伐",["下草がり", "枝打ち", "植林"],"間伐で切った木（間伐材）は、割りばしや木材チップなどに使われる。"],
+  ["日本の林業がかかえる課題として正しいものは？","働く人の減少と高齢化、安い輸入木材との競争",["森林が国土の9割をしめて広すぎること", "木材の輸入が法律で禁止されていること", "木の成長が早すぎること"],"手入れされない森林が増え、土砂災害などを防ぐはたらきが弱まることも心配されている。"],
+  ["森林が雨水をたくわえ、少しずつ川に流すことから、森林は何と呼ばれる？","緑のダム",["緑のカーテン", "森の防波堤", "水の砂漠"],"森林には、洪水を防ぐ、土砂くずれを防ぐ、二酸化炭素を吸収するなどのはたらきがある。"],
+  ["漁師が川の上流の山に木を植える活動が行われている理由は？","森の栄養分が川から海に流れ、漁場が豊かになるから",["海の水をきれいな真水にするため", "木材を売って漁船を買うため", "津波を山でくい止めるため"],"宮城県気仙沼の漁師が始めた「森は海の恋人」の植林活動が有名。"],
+  ["世界自然遺産の白神山地に広がる、人の手がほとんど入っていない森林の木は？","ぶな",["すぎ", "ひのき", "からまつ"],"白神山地は青森県と秋田県にまたがり、1993年に世界自然遺産に登録された。"],
+  ["日本の木材自給率（2024年）はおよそどれくらい？","約4割",["約1割", "約7割", "約9割"],"2002年には2割を下回ったが、その後は国産材の利用が進み、2024年は42.5％（林野庁）。"],
+];
+
+// ── 畜産と食料自給率 ──
+const CHIKUSAN_BANK = [
+  ["乳牛の飼育頭数が全国一の都道府県は？","北海道",["栃木県", "岩手県", "熊本県"],"北海道は根釧台地などで酪農が盛んで、乳牛の半分以上を飼育している。"],
+  ["豚の飼育頭数が全国一の県は？","鹿児島県",["宮崎県", "北海道", "千葉県"],"鹿児島県や宮崎県など九州南部は畜産が盛ん。シラス台地は稲作に向かないため畜産や畑作が発達した。"],
+  ["日本の食料自給率（カロリーベース）は、2024年度でおよそどれくらい？","約4割",["約1割", "約7割", "約9割"],"2024年度は38％（農林水産省）。先進国の中でも低い水準。"],
+  ["日本でほぼ自給できている（自給率がほぼ100％の）農産物は？","米",["小麦", "大豆", "果実"],"米はほぼ自給できている。小麦や大豆は多くを輸入にたよっている。"],
+  ["自給率がとくに低く、ほとんどを輸入にたよっている農産物は？","大豆",["米", "鶏卵", "野菜"],"大豆の自給率は1割に満たない。豆腐やみそ、しょうゆの原料になる。"],
+  ["食料の重さに輸送距離をかけて表した指標は？","フードマイレージ",["地産地消", "トレーサビリティ", "カーボンニュートラル"],"数値が大きいほど、輸送で多くの燃料を使い、環境への負担が大きいとされる。"],
+  ["地元でとれた農産物や水産物を、地元で消費することを何という？","地産地消",["食品ロス", "減反政策", "フードマイレージ"],"輸送のエネルギーが少なくすみ、地域の農業を守ることにもつながる。"],
+  ["食品がいつ・どこで・どのように生産され運ばれたかを記録し、後から追跡できるしくみは？","トレーサビリティ",["フードマイレージ", "ブランド化", "地産地消"],"牛肉や米などで取り入れられ、食の安全を守るのに役立つ。"],
+  ["米が余るようになったため、1970年ごろから米の生産量を減らすために行われた政策は？","減反政策（生産調整）",["農地改革", "地租改正", "二期作の奨励"],"米の消費が減り、生産が上回ったために始まった。2018年に国が生産量の目標を配る方式は廃止された。"],
+  ["農家が生産だけでなく、加工や販売まで行って収入を増やす取り組みは？","6次産業化",["機械化", "兼業化", "産業の空洞化"],"1次産業×2次産業×3次産業＝6次産業。いちごを育ててジャムをつくり、直売所で売るなど。"],
+];
+
+// ── エネルギー・資源 ──
+const ENERGY_BANK = [
+  ["日本の発電量で、最も大きな割合をしめる発電方法は？","火力発電",["水力発電", "原子力発電", "太陽光発電"],"火力発電は発電量のおよそ7割。石炭・天然ガス・石油を燃やすため、二酸化炭素を多く出す。"],
+  ["日本が原油を最も多く輸入している国は？","サウジアラビア",["アメリカ", "オーストラリア", "ロシア"],"2位はアラブ首長国連邦。日本は原油の9割以上を中東の国々から輸入している。"],
+  ["日本が石炭を最も多く輸入している国は？","オーストラリア",["サウジアラビア", "中国", "ブラジル"],"石炭・鉄鉱石・液化天然ガス（LNG）は、いずれもオーストラリアが最大の輸入先。"],
+  ["日本の鉄鉱石の輸入先1位と2位の組み合わせは？","オーストラリア・ブラジル",["中国・インド", "サウジアラビア・アラブ首長国連邦", "アメリカ・カナダ"],"鉄鉱石は鉄鋼の原料。日本はほぼすべてを輸入にたよっている。"],
+  ["水力発電所が多くつくられている場所は？","山間部のダム",["大都市の臨海部", "平野の中央", "海岸の砂浜"],"水力発電は川の水が落ちる力を使うため、山の中のダムの近くにつくられる。"],
+  ["火力発電所が多くつくられている場所は？","大都市に近い臨海部",["山間部のダムの近く", "人がいない高原", "内陸の盆地"],"燃料を船で運びこみやすく、電気を多く使う大都市に近い海沿いにつくられる。"],
+  ["太陽光・風力・地熱など、くり返し使えてなくならないエネルギーを何という？","再生可能エネルギー",["化石燃料", "原子力", "天然ガス"],"発電のときに二酸化炭素をほとんど出さないが、天候に左右されるなどの課題もある。"],
+  ["地下のマグマの熱で発生した蒸気を使い、大分県の八丁原などで行われている発電は？","地熱発電",["風力発電", "潮力発電", "火力発電"],"地熱発電は火山の多い九州や東北に多い。"],
+  ["使い終わった携帯電話などに含まれる金属を、資源として見た呼び名は？","都市鉱山",["露天掘り", "海底油田", "廃坑"],"東京2020オリンピック・パラリンピックのメダルは、使用済みの小型家電から集めた金属でつくられた。"],
+  ["石炭・石油・天然ガスなど、大昔の生物の死がいからできた燃料をまとめて何という？","化石燃料",["再生可能エネルギー", "バイオマス", "水素エネルギー"],"化石燃料はいつかなくなる資源で、燃やすと二酸化炭素を出す。"],
+];
+
+// ── 貿易 ──
+const BOEKI_BANK = [
+  ["日本の最大の貿易相手国（輸出と輸入の合計）は？","中国",["アメリカ", "韓国", "オーストラリア"],"輸出入合計では中国が1位、アメリカが2位（2024年）。"],
+  ["日本の輸出品で、金額が最も多い品目は？","自動車",["鉄鋼", "衣類", "原油"],"自動車のほか、半導体などの電子部品、鉄鋼、自動車部品なども多い。"],
+  ["原料を輸入し、工業製品にして輸出する貿易を何という？","加工貿易",["中継貿易", "保護貿易", "自由貿易"],"資源の少ない日本は、かつて加工貿易で発展した。近年は製品の輸入も増えている。"],
+  ["日本の輸出が多くなりすぎ、相手国の産業が打撃を受けて起こる対立は？","貿易摩擦",["産業の空洞化", "円安", "石油危機"],"1980年代にはアメリカとの間で自動車などをめぐる貿易摩擦が起きた。"],
+  ["貿易額（輸出入合計）が日本一の港（空港をふくむ）は？","成田国際空港",["名古屋港", "東京港", "横浜港"],"成田国際空港は半導体や医薬品など、軽くて高価なものを多くあつかう。2024年も貿易額1位。"],
+  ["自動車の輸出が多い、愛知県の港は？","名古屋港",["神戸港", "博多港", "横浜港"],"名古屋港は中京工業地帯でつくられた自動車や自動車部品を多く輸出している。"],
+  ["企業が工場を海外に移したため、国内の産業がおとろえることを何という？","産業の空洞化",["貿易摩擦", "加工貿易", "高度経済成長"],"人件費の安いアジアの国々などに工場が移り、国内の働く場が減ることが心配された。"],
+  ["外国から輸入する品物にかける税は？","関税",["消費税", "所得税", "法人税"],"関税をかけると輸入品の値段が上がり、国内の産業を守ることができる。"],
+  ["円高（1ドル＝150円が100円になるなど）になるとどうなる？","輸入品が安くなり、輸出する企業には不利になる",["輸入品が高くなり、輸出する企業に有利になる", "物の値段に何の影響もない", "外国旅行の費用が高くなる"],"円高では海外の物が安く買えるが、日本の製品は海外で高くなり売れにくくなる。"],
+  ["太平洋をとりまく国々で、関税をなくすなどして貿易を自由にするための協定は？","TPP（環太平洋パートナーシップ協定）",["EU（ヨーロッパ連合）", "ASEAN（東南アジア諸国連合）", "NATO（北大西洋条約機構）"],"日本・オーストラリア・カナダなどが参加している。2024年にはイギリスも加わった。"],
+];
+
+// ── 交通・運輸 ──
+const KOTSU_BANK = [
+  ["日本国内の貨物輸送で、重さ（トン数）で最も多い輸送手段は？","自動車（トラック）",["鉄道", "船", "航空機"],"トラックは戸口から戸口まで運べるため、国内の貨物輸送量の約9割をしめる。"],
+  ["重くてかさばる原料や燃料を、遠くまで大量に運ぶのに向く輸送手段は？","船",["航空機", "トラック", "オートバイ"],"船は速さでは劣るが、一度に大量の物を安く運べる。石油や鉄鉱石の輸入はほぼ船。"],
+  ["軽くて高価な電子部品（半導体など）を運ぶのに向く輸送手段は？","航空機",["船", "鉄道", "トラック"],"航空機は速いが運賃が高いため、軽くて高価な物の輸送に向く。"],
+  ["1964年、東京オリンピックの開催に合わせて開業した新幹線は？","東海道新幹線",["山陽新幹線", "東北新幹線", "上越新幹線"],"東京と新大阪を結ぶ。世界初の高速鉄道として開業した。"],
+  ["2024年3月に、金沢から敦賀（福井県）まで延びた新幹線は？","北陸新幹線",["上越新幹線", "東海道新幹線", "北海道新幹線"],"北陸新幹線は東京から長野・富山・金沢を通り、福井県の敦賀まで結んでいる。"],
+  ["2016年に新青森から新函館北斗まで開業した新幹線は？","北海道新幹線",["東北新幹線", "北陸新幹線", "秋田新幹線"],"青函トンネルを通って本州と北海道を結んでいる。"],
+  ["本州四国連絡橋のうち、瀬戸大橋が結んでいるのは？","岡山県（児島）と香川県（坂出）",["兵庫県（神戸）と徳島県（鳴門）", "広島県（尾道）と愛媛県（今治）", "山口県（下関）と福岡県（門司）"],"瀬戸大橋は1988年に開通。道路と鉄道の両方が通る。"],
+  ["本州と九州を結ぶ鉄道の海底トンネルは？","関門トンネル",["青函トンネル", "瀬戸大橋", "明石海峡大橋"],"関門海峡の下を通る。青函トンネルは本州と北海道を結んでいる。"],
+  ["トラックでの輸送を鉄道や船に切りかえ、二酸化炭素の排出を減らす取り組みは？","モーダルシフト",["ジャストインタイム", "ドーナツ化現象", "産業の空洞化"],"鉄道や船は、同じ量を運ぶときに出す二酸化炭素がトラックより少ない。"],
+  ["自動車を郊外の駅などにとめ、電車やバスに乗りかえて都心に向かう取り組みは？","パークアンドライド",["モーダルシフト", "カーシェアリング", "ジャストインタイム"],"都心の交通渋滞や排気ガスを減らすために行われている。"],
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "sangyo_best_streak";
+const QUIZ_KEY = "rv_sangyo";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#f97316,#ea580c)";
+
+const BANKS = {
+  suisan: { bank: SUISAN_BANK, color:"#1d4ed8", title:"水産業" },
+  ringyo: { bank: RINGYO_BANK, color:"#0891b2", title:"林業" },
+  chikusan: { bank: CHIKUSAN_BANK, color:"#7c3aed", title:"畜産と食料自給率" },
+  energy: { bank: ENERGY_BANK, color:"#059669", title:"エネルギー・資源" },
+  boeki: { bank: BOEKI_BANK, color:"#b45309", title:"貿易" },
+  kotsu: { bank: KOTSU_BANK, color:"#0e7490", title:"交通・運輸" },
+};
+
+function pickProblems(diff, total) {
+  let pool = [];
+  const targets = diff === "mix" ? Object.values(BANKS) : [BANKS[diff]];
+  targets.forEach(({ bank, color, title }) => {
+    bank.forEach(([q, ans, wrongs, exp]) => {
+      const opts = shuffle([ans, ...wrongs.slice(0, 3)]);
+      pool.push({
+        color, title, question: q,
+        options: opts, answer: opts.indexOf(ans),
+        explanation: `【正解】${ans}\n${exp}`,
+      });
+    });
+  });
+  const shuffled = shuffle(pool);
+  const result = [];
+  const used = new Set();
+  while (result.length < total) {
+    const idx = Math.floor(Math.random() * shuffled.length);
+    if (!used.has(idx) || shuffled.length < total) {
+      used.add(idx);
+      result.push({...shuffled[idx]});
+    }
+  }
+  return result;
+}
+
+function SelectAnswer({ problem, checked, userAnswer, onAnswer }) {
+  return (
+    <div className="select-grid">
+      {problem.options.map((opt, i) => {
+        let cls = "select-btn";
+        if (checked) {
+          if (i === problem.answer) cls += " show-correct";
+          else if (i === userAnswer) cls += " wrong";
+        }
+        return (
+          <button key={i} className={cls} onClick={() => !checked && onAnswer(i)}>
+            <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function App() {
+  const [mode,setMode]         = useState("setup");
+  const [reviewBank,setReviewBank] = useState([]);
+  const [diff,setDiff]         = useState("mix");
+  const [totalQ,setTotalQ]     = useState(10);
+  const [problems,setProblems] = useState([]);
+  const [current,setCurrent]   = useState(0);
+  const [score,setScore]       = useState(0);
+  const [streak,setStreak]     = useState(0);
+  const [best,setBest]         = useState(0);
+  const [checked,setChecked]   = useState(false);
+  const [userAnswer,setUserAnswer] = useState(null);
+  const [celeb,setCeleb]       = useState(false);
+  const [isCorrect,setIsCorrect] = useState(false);
+
+  useEffect(() => {
+    try { const s=localStorage.getItem(STORAGE_KEY); if(s) setBest(parseInt(s)||0); } catch(_) {}
+    setReviewBank(JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]'));
+  }, []);
+  const saveBest = v => { try { localStorage.setItem(STORAGE_KEY,String(v)); } catch(_) {} };
+
+  const startReview = () => {
+    const bank = JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+    setReviewBank(bank);
+    if (bank.length === 0) { setMode("setup"); return; }
+    const reshuffled = bank.map(p => {
+      const correctOpt = p.options[p.answer];
+      const opts = shuffle([...p.options]);
+      return {...p, options:opts, answer:opts.indexOf(correctOpt)};
+    });
+    setProblems(reshuffled);
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("review");
+  };
+
+  const startQuiz = () => {
+    setProblems(pickProblems(diff, totalQ));
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("quiz");
+  };
+
+  const problem = problems[current] || null;
+
+  const handleAnswer = ans => {
+    if (checked) return;
+    setUserAnswer(ans); setChecked(true);
+    const ok = ans === problem.answer;
+    setIsCorrect(ok);
+    if (ok) {
+      setScore(s=>s+1); const ns=streak+1; setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true); setTimeout(()=>setCeleb(false),1800);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        const i=b.findIndex(x=>x._id===id);
+        if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    } else {
+      setStreak(0);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        if(!b.find(x=>x._id===id)){const s={...problem,_id:id,ok:0};b.push(s);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    }
+  };
+
+  const nextQuestion = () => {
+    const _end = current+1 >= problems.length;
+    if (_end && mode==="review") {
+      const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+      setReviewBank([...b]);
+      if(b.length>0){startReview();}else{setMode("graduated");}
+      return;
+    }
+    if (_end) { setMode("result"); return; }
+    setCurrent(c=>c+1);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+  };
+
+  const progress = problem ? (current/problems.length)*100 : 0;
+
+  const DIFF_OPTIONS = [
+    {key:"mix", emoji:"🚢", name:"ミックス（全分野）", desc:"全6分野からランダム出題"},
+    {key:"suisan", emoji:"🐟", name:"水産業", desc:"漁業の種類・養殖・栽培漁業・好漁場"},
+    {key:"ringyo", emoji:"🌲", name:"林業", desc:"森林のはたらき・三大美林・林業の課題"},
+    {key:"chikusan", emoji:"🐄", name:"畜産と食料自給率", desc:"畜産の産地・食料自給率・食の安全"},
+    {key:"energy", emoji:"⚡", name:"エネルギー・資源", desc:"発電・資源の輸入先・再生可能エネルギー"},
+    {key:"boeki", emoji:"🚢", name:"貿易", desc:"貿易相手国・輸出品・貿易港・円高と円安"},
+    {key:"kotsu", emoji:"🚄", name:"交通・運輸", desc:"輸送の特徴・新幹線・本州四国連絡橋"},
+  ];
+
+  if (mode === "graduated") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div className="setup-emoji">{"🎓"}</div>
+        <h2 className="setup-title" style={{color:"#7c2d12"}}>{"復習バンク卒業！"}</h2>
+        <p style={{fontSize:"14px",color:"#ea580c",marginBottom:"16px",fontWeight:"bold"}}>{"すべての問題を5回正解しました！"}</p>
+        <div style={{background:"#ffedd5",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#7c2d12",lineHeight:"1.8"}}>{"🌟 産業マスター！"}</div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={()=>setMode("setup")}>{"もどる"}</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "setup") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/shakai-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 社会トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🚢</div>
+        <h1 className="setup-title" style={{color:"#7c2d12"}}>産業と資源クイズ</h1>
+        <p className="setup-sub">水産業・林業・畜産・エネルギー・貿易・交通</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}}
+            style={{width:"100%",padding:"14px 16px",borderRadius:"14px",
+              cursor:reviewBank.length>0?"pointer":"default",
+              border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",
+              background:reviewBank.length>0?"#fef2f2":"#f9fafb",
+              display:"flex",alignItems:"center",justifyContent:"space-between",
+              fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}>
+              <div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#b91c1c":"#374151"}}>{"📚 復習モード"}</div>
+              {reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>{"タップして今すぐ開始！"}</div>}
+            </div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>
+              {reviewBank.length>0?reviewBank.length+"問":"なし"}
+            </span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>{"間違えた問題が溜まるとここで復習できます"}</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#ffedd5",border:"1.5px solid #fb923c",color:"#7c2d12"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">分野を選ぶ</div>
+        <div className="diff-btn-row">
+          {DIFF_OPTIONS.map(d=>(
+            <button key={d.key} className="diff-card-btn"
+              style={{background:diff===d.key?"#ffedd5":"#f9fafb",
+                      border:diff===d.key?"2px solid #f97316":"2px solid #e5e7eb",
+                      boxShadow:diff===d.key?"0 3px 0 #f97316":"none"}}
+              onClick={()=>setDiff(d.key)}>
+              <span style={{fontSize:"22px"}}>{d.emoji}</span>
+              <div>
+                <div className="diff-name" style={{color:diff===d.key?"#7c2d12":"#1f2937"}}>{d.name}</div>
+                <div className="diff-desc">{d.desc}</div>
+              </div>
+              {diff===d.key&&<span style={{marginLeft:"auto",fontSize:"18px"}}>✅</span>}
+            </button>
+          ))}
+        </div>
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(
+            <button key={n} className="qcount-btn"
+              style={{border:totalQ===n?"2px solid #f97316":"2px solid #dee2e6",
+                      background:totalQ===n?"#f97316":"#f8f9fa",
+                      color:totalQ===n?"#fff":"#495057",
+                      boxShadow:totalQ===n?"0 3px 0 #ea580c":"none"}}
+              onClick={()=>setTotalQ(n)}>{n}問</button>
+          ))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "result") {
+    const pct = Math.round((score/problems.length)*100);
+    return (
+      <div className="setup-wrap" style={{background:"#fff7ed"}}>
+        <div className="setup-card">
+          <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+          <h2 className="setup-title" style={{color:"#7c2d12"}}>おわり！</h2>
+          <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#f97316"}}>{score}</span> 問正解</p>
+          <div className="pct-bar-bg" style={{background:"#ffedd5"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+          <p className="pct-text">{pct}%</p>
+          <div className="streak-result-row">
+            <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+            <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+          </div>
+          <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+            <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>もう一度</button>
+            <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+          </div>
+          {reviewBank.length>0&&(
+            <button className="start-btn"
+              style={{background:"linear-gradient(135deg,#ef4444,#dc2626)",color:"#fff",boxShadow:"0 4px 0 #991b1b",marginTop:"8px",width:"100%"}}
+              onClick={startReview}>{"続けて復習する 📚 ("}{reviewBank.length}{"問)"}</button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!problem) return null;
+
+  return (
+    <div className="rika-root">
+      {celeb&&(
+        <div className="celeb-overlay">
+          <div className="celeb-box">
+            <div className="celeb-emoji">🎉</div>
+            <div className="celeb-text" style={{color:"#7c2d12"}}>せいかい！</div>
+            <div className="celeb-stars">{randomStars(5)}</div>
+            {streak>=3&&<div className="celeb-streak" style={{background:"#f97316"}}>🔥 {streak}れんぞく！</div>}
+            {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+          </div>
+        </div>
+      )}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg">
+        <div className="progress-fill" style={{background:problem.color,width:`${progress}%`}}/>
+      </div>
+      <div className="problem-card" style={{borderTop:`5px solid ${problem.color}`}}>
+        <div style={{fontWeight:"900",fontSize:"12px",color:problem.color,marginBottom:"8px"}}>{problem.title}</div>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(
+        <>
+          <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>
+            {isCorrect?"⭕ 正解！":"❌ 不正解"}
+          </div>
+          <div className="explanation-card">
+            <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+            {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+          </div>
+          <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={nextQuestion}>
+            {current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

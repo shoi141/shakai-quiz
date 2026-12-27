@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>地方別の特色クイズ</title>
+<link rel="stylesheet" href="common.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+body{background:#fff7ed;}
+.rika-root{min-height:100vh;background:#fff7ed;padding:12px;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.select-grid{display:flex;flex-direction:column;gap:8px;}
+.select-btn{width:100%;padding:13px 16px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;cursor:pointer;font-size:14px;font-weight:bold;text-align:left;font-family:inherit;}
+.select-btn.show-correct{background:#d1fae5;border-color:#10b981;color:#065f46;}
+.select-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;opacity:0.7;}
+.explanation-card{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 14px;font-size:13px;color:#78350f;line-height:1.9;}
+.diff-btn-row{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.diff-card-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;cursor:pointer;text-align:left;border:2px solid transparent;font-family:inherit;background:#f9fafb;}
+.diff-card-btn .diff-name{font-weight:900;font-size:15px;}
+.diff-card-btn .diff-desc{font-size:11px;color:#6b7280;margin-top:2px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function randomStars(n){return Array.from({length:n},()=>["⭐","🌟","✨"][randInt(0,2)]).join(" ");}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// [問題文, 正解, 不正解3つ, 解説]
+// ── 北海道地方 ──
+const HOKKAIDO_BANK = [
+  ["北海道に古くから住んできた先住民族は？","アイヌの人々",["琉球の人々", "隼人", "熊襲"],"北海道の地名には、アイヌ語がもとになったものが多い（札幌・稚内など）。2019年にアイヌ施策推進法ができた。"],
+  ["明治時代、北海道の開拓と北方の守りのために送られた人々は？","屯田兵",["防人", "足軽", "御家人"],"開拓使が置かれ、屯田兵が農業と警備にあたった。"],
+  ["泥炭地によその土を運び入れる（客土）などして、米づくりが盛んになった平野は？","石狩平野",["十勝平野", "根釧台地", "庄内平野"],"石狩平野は品種改良と客土によって、北海道有数の米どころになった。"],
+  ["2005年に世界自然遺産に登録された、北海道東部の半島は？","知床半島",["渡島半島", "積丹半島", "根室半島"],"流氷が運ぶ栄養が豊かな海と、ひぐまなどの陸の生き物のつながりが評価された。"],
+  ["北海道の太平洋側で、夏に濃霧が出やすい原因となる寒流は？","千島海流（親潮）",["日本海流（黒潮）", "対馬海流", "リマン海流"],"南東の季節風が冷たい千島海流の上を通ると冷やされて霧が発生する。"],
+  ["冬にオホーツク海の沿岸に流れてくるものは？","流氷",["赤潮", "黒潮", "高潮"],"流氷は1月下旬から3月ごろ、網走や紋別などの沿岸に見られる。"],
+  ["十勝平野で、同じ畑に年ごとにちがう作物をつくる農業のくふうは？","輪作",["二期作", "促成栽培", "二毛作"],"同じ作物を続けてつくると土地がやせる（連作障害）ため、じゃがいも・小麦・てんさい・豆などを順番につくる。"],
+  ["北海道と本州を結ぶ海底トンネルは？","青函トンネル",["関門トンネル", "瀬戸大橋", "東京湾アクアライン"],"1988年に開通。津軽海峡の下を通り、北海道新幹線も通っている。"],
+  ["寒さが厳しい北海道の家のつくりのくふうは？","二重窓や厚い断熱材で、熱を外に逃がさない",["家を石垣で囲み、屋根を低くする", "窓を大きく開け放ち、風通しをよくする", "かやぶきの急な屋根にする"],"玄関を二重にしたり、灯油タンクを置いたりする家も多い。"],
+  ["北海道で栽培される、砂糖の原料になる作物は？","てんさい（ビート）",["さとうきび", "とうもろこし", "ばれいしょ"],"てんさいは寒い地方でよく育つ。さとうきびは沖縄県や鹿児島県の南西諸島で栽培される。"],
+];
+
+// ── 東北地方 ──
+const TOHOKU_BANK = [
+  ["東北三大祭りのうち、青森市で行われる祭りは？","ねぶた祭",["竿燈まつり", "七夕まつり", "花笠まつり"],"東北三大祭りは、青森ねぶた祭・秋田竿燈まつり・仙台七夕まつり。"],
+  ["東北三大祭りのうち、秋田市で行われる祭りは？","竿燈まつり",["ねぶた祭", "七夕まつり", "花笠まつり"],"竿燈まつりは、ちょうちんをたくさんつるした竿を稲穂に見立て、豊作をいのる祭り。"],
+  ["2011年3月11日に起きた大きな地震と津波による災害は？","東日本大震災",["阪神・淡路大震災", "関東大震災", "新潟県中越地震"],"東北地方の太平洋沿岸を中心に大きな被害が出た。2012年に復興庁が設けられた。"],
+  ["三陸海岸の南部に見られる、山地が海にしずんでできた入り組んだ海岸は？","リアス海岸",["砂浜海岸", "三角州", "扇状地"],"湾の中は波がおだやかで養殖に向くが、津波が高くなりやすい。"],
+  ["岩手県の伝統的工芸品は？","南部鉄器",["輪島塗", "西陣織", "有田焼"],"南部鉄器は盛岡市や奥州市でつくられる鉄瓶などの鉄器。"],
+  ["山形県天童市でつくられる伝統的工芸品は？","将棋の駒",["鉄瓶", "漆器", "こけし"],"天童将棋駒は全国の将棋の駒の大部分をつくっている。"],
+  ["最上川の下流に広がり、米づくりが盛んな平野は？","庄内平野",["仙台平野", "秋田平野", "越後平野"],"庄内平野は山形県にある。夏の南東の季節風が山を越えて乾いた風になり、稲がよく育つ。"],
+  ["東北地方の中央を南北に走り、太平洋側と日本海側を分ける山脈は？","奥羽山脈",["越後山脈", "飛驒山脈", "日高山脈"],"奥羽山脈は「東北地方の背骨」とも呼ばれる。"],
+  ["ももの生産が盛んな、福島県の盆地は？","福島盆地",["山形盆地", "甲府盆地", "奈良盆地"],"福島県はももの生産量が全国有数。山形盆地はさくらんぼで有名。"],
+  ["東北自動車道沿いにIC（集積回路）などの電子部品の工場が多いことから、何と呼ばれた？","シリコンロード",["シリコンアイランド", "シルクロード", "太平洋ベルト"],"ICは軽くて高価なため、高速道路や空港を使って運ばれる。九州は「シリコンアイランド」。"],
+];
+
+// ── 関東地方 ──
+const KANTO_BANK = [
+  ["日本最大の平野は？","関東平野",["石狩平野", "越後平野", "濃尾平野"],"関東平野は1都6県に広がる。"],
+  ["関東平野の台地をおおう、火山灰が積もってできた赤土は？","関東ローム",["シラス", "泥炭", "黄土"],"富士山や浅間山などの噴火で降った火山灰が積もってできた。"],
+  ["流域面積が日本一の川は？","利根川",["信濃川", "石狩川", "荒川"],"利根川は「坂東太郎」と呼ばれる。長さが日本一の川は信濃川。"],
+  ["東京の都心で、夜より昼の人口がずっと多い理由は？","周りの県から通勤・通学してくる人が多いから",["夜になると人口が自然に減るから", "都心には住宅がまったくないから", "昼だけ外国人観光客が来るから"],"東京都の昼間人口は夜間人口より多い。神奈川・埼玉・千葉などは夜間人口の方が多い。"],
+  ["群馬県の嬬恋村など、高原で夏にたくさん生産される野菜は？","キャベツ",["なす", "ピーマン", "さつまいも"],"夏でもすずしい気候を生かした高冷地農業（抑制栽培）。群馬県はキャベツの生産量が全国一（2024年産）。"],
+  ["大都市の近くで、新鮮な野菜などを大都市向けに栽培する農業は？","近郊農業",["促成栽培", "高冷地農業", "焼畑農業"],"千葉県・茨城県・埼玉県などで盛ん。輸送の時間と費用が少なくすむ。"],
+  ["東京湾を横断し、神奈川県川崎市と千葉県木更津市を結ぶ道路は？","東京湾アクアライン",["レインボーブリッジ", "瀬戸大橋", "明石海峡大橋"],"1997年に開通。トンネルと橋でつながっている。"],
+  ["栃木県にある世界文化遺産は？","日光の社寺",["富岡製糸場", "白川郷・五箇山の合掌造り集落", "姫路城"],"日光東照宮などが1999年に登録された。富岡製糸場は群馬県。"],
+  ["地面の多くがアスファルトでおおわれた都市部で、大雨のときに起きやすい災害は？","都市型水害（内水氾濫）",["土石流", "雪崩", "火砕流"],"雨水が地面にしみこまず、下水道からあふれて道路や地下街が水につかる。"],
+  ["研究機関や大学を集めるため、茨城県につくられた都市は？","筑波研究学園都市",["幕張新都心", "みなとみらい21", "多摩ニュータウン"],"東京への集中をやわらげるため、国の研究機関などが移された。"],
+];
+
+// ── 中部地方 ──
+const CHUBU_BANK = [
+  ["中部地方を3つの地域に分けたときの正しい組み合わせは？","北陸・中央高地・東海",["山陰・瀬戸内・南四国", "北関東・南関東・甲信", "近畿・東海・北陸"],"日本海側の北陸、内陸の中央高地、太平洋側の東海に分けられる。"],
+  ["日本アルプスのうち、「北アルプス」と呼ばれる山脈は？","飛驒山脈",["木曽山脈", "赤石山脈", "越後山脈"],"北アルプスは飛驒山脈、中央アルプスは木曽山脈、南アルプスは赤石山脈。"],
+  ["新潟県燕市の地場産業として有名なものは？","金属洋食器",["眼鏡フレーム", "楽器", "陶磁器"],"冬の農作業ができない時期の副業から発達した。スプーンやフォークなど。"],
+  ["福井県鯖江市の地場産業として有名なものは？","眼鏡フレーム",["金属洋食器", "楽器", "陶磁器"],"鯖江市は眼鏡フレームの国内生産の大部分をしめる。"],
+  ["石川県の伝統的工芸品は？","輪島塗",["南部鉄器", "西陣織", "将棋の駒"],"輪島塗は漆器。北陸では冬の副業から伝統工業が発達した。"],
+  ["甲府盆地の扇状地で盛んな農業は？","果樹栽培（ぶどう・もも）",["稲作", "酪農", "茶の栽培"],"扇状地は水はけがよく、果樹の栽培に向いている。山梨県はぶどう・ももの生産量が全国一。"],
+  ["富山県の神通川流域で発生した四大公害病は？","イタイイタイ病",["水俣病", "四日市ぜんそく", "新潟水俣病"],"鉱山から流れ出たカドミウムが原因。"],
+  ["濃尾平野の南西部で、洪水を防ぐために周りを堤防で囲んだ集落は？","輪中",["屯田", "環濠集落", "防風林"],"木曽川・長良川・揖斐川の下流で見られる。水屋（避難用の高い建物）を持つ家もある。"],
+  ["長野県の諏訪湖周辺で、時計やカメラから発達し、今は電子部品などをつくる工業は？","精密機械工業",["鉄鋼業", "石油化学工業", "造船業"],"きれいな水と空気が精密機械づくりに向いていた。"],
+  ["岐阜県の白川郷に見られる合掌造りの屋根のくふうは？","雪が落ちやすいように、かたむきを急にしている",["台風に備えて低く平らにしている", "暑さを防ぐため屋根を白くぬっている", "雨水をためるために平らにしている"],"白川郷（岐阜県）と五箇山（富山県）の合掌造り集落は世界文化遺産。"],
+];
+
+// ── 近畿地方 ──
+const KINKI_BANK = [
+  ["琵琶湖で、生活排水が原因でプランクトンが大発生し、水が赤茶色になる現象は？","赤潮",["流氷", "黒潮", "高潮"],"滋賀県では、りんをふくむ合成洗剤の使用をやめる運動が起こり、1979年に条例がつくられた。"],
+  ["紀伊半島の南部で、雨が多いことを生かして盛んな産業は？","林業",["酪農", "稲作", "鉄鋼業"],"紀伊山地では、すぎ・ひのきの林業が盛ん。吉野すぎ・尾鷲ひのきが有名。"],
+  ["うめの生産量が全国一の県は？","和歌山県",["群馬県", "奈良県", "福井県"],"和歌山県のうめは全国の半分以上をしめる。紀州南高梅が有名。"],
+  ["大阪湾の人工島につくられ、1994年に開港した24時間運用の空港は？","関西国際空港",["大阪国際空港（伊丹空港）", "中部国際空港", "神戸空港"],"海上につくることで、騒音の問題をさけ24時間運用ができるようにした。"],
+  ["1995年1月17日に起きた大きな地震による災害は？","阪神・淡路大震災",["東日本大震災", "関東大震災", "熊本地震"],"兵庫県南部を中心に大きな被害が出た。ボランティア活動が広がるきっかけになった。"],
+  ["京都市でつくられる伝統的工芸品は？","西陣織",["輪島塗", "南部鉄器", "有田焼"],"京都には西陣織・京友禅・清水焼など多くの伝統的工芸品がある。"],
+  ["京都市が建物の高さや看板の色などを制限している理由は？","歴史的な町なみ（景観）を守るため",["地震を防ぐため", "人口を減らすため", "道路を広げるため"],"京都市は景観に関する条例で、建物の高さやデザインなどを細かく決めている。"],
+  ["大阪府の東大阪市に多いものは？","高い技術を持つ中小工場",["大きな製鉄所", "石油化学コンビナート", "自動車の組立工場"],"東大阪市には、ねじや歯車などの部品をつくる中小工場が集まっている。"],
+  ["三重県の志摩半島の英虞湾で養殖が盛んなものは？","真珠",["かき", "のり", "ほたて"],"英虞湾はリアス海岸で波がおだやか。明治時代に世界で初めて真珠の養殖に成功した。"],
+  ["兵庫県の淡路島と本州（神戸市）を結ぶ橋は？","明石海峡大橋",["瀬戸大橋", "大鳴門橋", "関門橋"],"1998年に開通した世界有数のつり橋。大鳴門橋は淡路島と四国（徳島県）を結ぶ。"],
+];
+
+// ── 中国・四国地方 ──
+const CHUSHIKOKU_BANK = [
+  ["中国・四国地方を3つの地域に分けたときの正しい組み合わせは？","山陰・瀬戸内・南四国",["北陸・中央高地・東海", "山陽・四国・九州", "北四国・南四国・山陰"],"中国山地の北側が山陰、中国山地と四国山地の間が瀬戸内、四国山地の南側が南四国。"],
+  ["雨が少ない讃岐平野で、農業用水を確保するために多くつくられたものは？","ため池",["輪中", "防風林", "棚田"],"香川県にはため池が1万以上ある。今は香川用水も使われている。"],
+  ["吉野川の水を、四国山地をこえて香川県に送る用水は？","香川用水",["愛知用水", "豊川用水", "安積疏水"],"高知県の早明浦ダムにたくわえた水を使っている。"],
+  ["鳥取県の日本海沿いに広がる、日本有数の砂丘は？","鳥取砂丘",["九十九里浜", "中田島砂丘", "猿ヶ森砂丘"],"砂丘の近くでは、スプリンクラーを使ってらっきょうなどが栽培されている。"],
+  ["本州四国連絡橋のうち、「しまなみ海道」と呼ばれるルートは？","尾道―今治ルート",["児島―坂出ルート", "神戸―鳴門ルート", "下関―門司ルート"],"広島県尾道市と愛媛県今治市を島づたいに結ぶ。自転車で渡れることでも有名。"],
+  ["高知県を流れ、「日本最後の清流」と呼ばれる川は？","四万十川",["吉野川", "太田川", "江の川"],"大きなダムがなく、昔ながらの自然が残っている。"],
+  ["岡山県倉敷市の水島地区にあるものは？","石油化学コンビナート",["自動車の組立工場だけ", "製紙工場", "楽器工場"],"瀬戸内工業地域の中心の一つ。製鉄所もある。"],
+  ["島根県の宍道湖でとれるものとして有名なものは？","しじみ",["ほたて", "かき", "真珠"],"宍道湖は海水と淡水がまざる汽水湖で、しじみ漁が盛ん。"],
+  ["山口県下関市と福岡県北九州市の間にある海峡は？","関門海峡",["鳴門海峡", "明石海峡", "津軽海峡"],"関門海峡には関門橋や関門トンネルが通っている。"],
+  ["島根県にある、世界文化遺産に登録された銀山は？","石見銀山",["佐渡金山", "生野銀山", "別子銅山"],"2007年に世界文化遺産に登録された。戦国時代から江戸時代にかけて多くの銀を産出した。"],
+];
+
+// ── 九州・沖縄地方 ──
+const KYUSHU_BANK = [
+  ["九州南部に広がる、火山の噴出物が積もってできた台地は？","シラス台地",["関東ローム", "根釧台地", "秋吉台"],"水を通しやすく稲作に向かないため、畜産やさつまいも・茶などの畑作が盛ん。"],
+  ["熊本県にある、世界最大級のカルデラを持つ火山は？","阿蘇山",["桜島", "雲仙岳", "霧島山"],"カルデラは火山の噴火でできた大きなくぼ地。中に町や田畑がある。"],
+  ["鹿児島湾にあり、今も噴火を続けている火山は？","桜島",["阿蘇山", "雲仙岳", "浅間山"],"桜島の灰が降るため、鹿児島市では灰を集める専用の袋が配られている。"],
+  ["九州にIC（集積回路）の工場が多いことから、九州は何と呼ばれる？","シリコンアイランド",["シリコンロード", "シリコンバレー", "太平洋ベルト"],"空港や高速道路の近くに工場が多い。近年も熊本県に大きな半導体工場がつくられた。"],
+  ["熊本県の水俣湾周辺で発生した四大公害病は？","水俣病",["イタイイタイ病", "四日市ぜんそく", "新潟水俣病"],"工場の排水にふくまれた有機水銀が原因。"],
+  ["佐賀県の伝統的工芸品は？","有田焼（伊万里焼）",["輪島塗", "南部鉄器", "西陣織"],"有田焼は江戸時代に伊万里港から積み出されたため、伊万里焼とも呼ばれる。"],
+  ["日本にあるアメリカ軍専用施設の面積のうち、沖縄県にある割合は？","約7割",["約1割", "約3割", "約9割"],"国土面積の約0.6％の沖縄県に、アメリカ軍専用施設の約7割が集中している。"],
+  ["沖縄の伝統的な家のつくりは？","屋根のかわらをしっくいで固め、家の周りを石垣で囲む",["二重窓と厚い断熱材で寒さを防ぐ", "雪が落ちるよう屋根を急にする", "家の周りを堤防で囲む"],"台風の強い風から家を守るくふう。"],
+  ["沖縄県で多く栽培されている、砂糖の原料になる作物は？","さとうきび",["てんさい", "じゃがいも", "小麦"],"さとうきびは暑さや台風に強い。近年は花やマンゴーの栽培も盛ん。"],
+  ["九州地方で人口が最も多い都市で、アジアへの玄関口となっているのは？","福岡市",["北九州市", "熊本市", "鹿児島市"],"福岡市は韓国や中国に近く、博多港や福岡空港でアジアと結ばれている。"],
+];
+</script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "chiho_best_streak";
+const QUIZ_KEY = "rv_chiho";
+const Q_OPTIONS = [5, 10, 15, 20];
+const BTN = "linear-gradient(135deg,#f97316,#ea580c)";
+
+const BANKS = {
+  hokkaido: { bank: HOKKAIDO_BANK, color:"#1d4ed8", title:"北海道地方" },
+  tohoku: { bank: TOHOKU_BANK, color:"#0891b2", title:"東北地方" },
+  kanto: { bank: KANTO_BANK, color:"#7c3aed", title:"関東地方" },
+  chubu: { bank: CHUBU_BANK, color:"#059669", title:"中部地方" },
+  kinki: { bank: KINKI_BANK, color:"#b45309", title:"近畿地方" },
+  chushikoku: { bank: CHUSHIKOKU_BANK, color:"#0e7490", title:"中国・四国地方" },
+  kyushu: { bank: KYUSHU_BANK, color:"#9f1239", title:"九州・沖縄地方" },
+};
+
+function pickProblems(diff, total) {
+  let pool = [];
+  const targets = diff === "mix" ? Object.values(BANKS) : [BANKS[diff]];
+  targets.forEach(({ bank, color, title }) => {
+    bank.forEach(([q, ans, wrongs, exp]) => {
+      const opts = shuffle([ans, ...wrongs.slice(0, 3)]);
+      pool.push({
+        color, title, question: q,
+        options: opts, answer: opts.indexOf(ans),
+        explanation: `【正解】${ans}\n${exp}`,
+      });
+    });
+  });
+  const shuffled = shuffle(pool);
+  const result = [];
+  const used = new Set();
+  while (result.length < total) {
+    const idx = Math.floor(Math.random() * shuffled.length);
+    if (!used.has(idx) || shuffled.length < total) {
+      used.add(idx);
+      result.push({...shuffled[idx]});
+    }
+  }
+  return result;
+}
+
+function SelectAnswer({ problem, checked, userAnswer, onAnswer }) {
+  return (
+    <div className="select-grid">
+      {problem.options.map((opt, i) => {
+        let cls = "select-btn";
+        if (checked) {
+          if (i === problem.answer) cls += " show-correct";
+          else if (i === userAnswer) cls += " wrong";
+        }
+        return (
+          <button key={i} className={cls} onClick={() => !checked && onAnswer(i)}>
+            <span style={{color:"#6b7280",marginRight:"8px",fontWeight:"normal"}}>{"①②③④"[i]}</span>
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function App() {
+  const [mode,setMode]         = useState("setup");
+  const [reviewBank,setReviewBank] = useState([]);
+  const [diff,setDiff]         = useState("mix");
+  const [totalQ,setTotalQ]     = useState(10);
+  const [problems,setProblems] = useState([]);
+  const [current,setCurrent]   = useState(0);
+  const [score,setScore]       = useState(0);
+  const [streak,setStreak]     = useState(0);
+  const [best,setBest]         = useState(0);
+  const [checked,setChecked]   = useState(false);
+  const [userAnswer,setUserAnswer] = useState(null);
+  const [celeb,setCeleb]       = useState(false);
+  const [isCorrect,setIsCorrect] = useState(false);
+
+  useEffect(() => {
+    try { const s=localStorage.getItem(STORAGE_KEY); if(s) setBest(parseInt(s)||0); } catch(_) {}
+    setReviewBank(JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]'));
+  }, []);
+  const saveBest = v => { try { localStorage.setItem(STORAGE_KEY,String(v)); } catch(_) {} };
+
+  const startReview = () => {
+    const bank = JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+    setReviewBank(bank);
+    if (bank.length === 0) { setMode("setup"); return; }
+    const reshuffled = bank.map(p => {
+      const correctOpt = p.options[p.answer];
+      const opts = shuffle([...p.options]);
+      return {...p, options:opts, answer:opts.indexOf(correctOpt)};
+    });
+    setProblems(reshuffled);
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("review");
+  };
+
+  const startQuiz = () => {
+    setProblems(pickProblems(diff, totalQ));
+    setCurrent(0); setScore(0); setStreak(0);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+    setMode("quiz");
+  };
+
+  const problem = problems[current] || null;
+
+  const handleAnswer = ans => {
+    if (checked) return;
+    setUserAnswer(ans); setChecked(true);
+    const ok = ans === problem.answer;
+    setIsCorrect(ok);
+    if (ok) {
+      setScore(s=>s+1); const ns=streak+1; setStreak(ns);
+      if(ns>best){setBest(ns);saveBest(ns);}
+      setCeleb(true); setTimeout(()=>setCeleb(false),1800);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        const i=b.findIndex(x=>x._id===id);
+        if(i>=0){b[i].ok=(b[i].ok||0)+1;if(b[i].ok>=5)b.splice(i,1);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    } else {
+      setStreak(0);
+      try{
+        const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+        const id=problem.title+'|'+problem.question;
+        if(!b.find(x=>x._id===id)){const s={...problem,_id:id,ok:0};b.push(s);localStorage.setItem(QUIZ_KEY,JSON.stringify(b));}
+        setReviewBank([...b]);
+      }catch(_){}
+    }
+  };
+
+  const nextQuestion = () => {
+    const _end = current+1 >= problems.length;
+    if (_end && mode==="review") {
+      const b=JSON.parse(localStorage.getItem(QUIZ_KEY)||'[]');
+      setReviewBank([...b]);
+      if(b.length>0){startReview();}else{setMode("graduated");}
+      return;
+    }
+    if (_end) { setMode("result"); return; }
+    setCurrent(c=>c+1);
+    setChecked(false); setUserAnswer(null); setCeleb(false);
+  };
+
+  const progress = problem ? (current/problems.length)*100 : 0;
+
+  const DIFF_OPTIONS = [
+    {key:"mix", emoji:"🗾", name:"ミックス（全分野）", desc:"全7分野からランダム出題"},
+    {key:"hokkaido", emoji:"🐻", name:"北海道地方", desc:"開拓・酪農と畑作・知床・流氷"},
+    {key:"tohoku", emoji:"🍎", name:"東北地方", desc:"夏祭り・リアス海岸・伝統工芸・米どころ"},
+    {key:"kanto", emoji:"🗼", name:"関東地方", desc:"関東平野・東京の特色・近郊農業"},
+    {key:"chubu", emoji:"🗻", name:"中部地方", desc:"3つの地域・日本アルプス・地場産業"},
+    {key:"kinki", emoji:"🏯", name:"近畿地方", desc:"琵琶湖・紀伊半島・京都・大阪の工業"},
+    {key:"chushikoku", emoji:"🍊", name:"中国・四国地方", desc:"3つの地域・ため池・本州四国連絡橋"},
+    {key:"kyushu", emoji:"🌋", name:"九州・沖縄地方", desc:"火山とシラス台地・IC工場・沖縄の暮らし"},
+  ];
+
+  if (mode === "graduated") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div className="setup-emoji">{"🎓"}</div>
+        <h2 className="setup-title" style={{color:"#7c2d12"}}>{"復習バンク卒業！"}</h2>
+        <p style={{fontSize:"14px",color:"#ea580c",marginBottom:"16px",fontWeight:"bold"}}>{"すべての問題を5回正解しました！"}</p>
+        <div style={{background:"#ffedd5",borderRadius:"14px",padding:"16px",marginBottom:"16px",fontSize:"13px",color:"#7c2d12",lineHeight:"1.8"}}>{"🌟 地方マスター！"}</div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={()=>setMode("setup")}>{"もどる"}</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "setup") return (
+    <div className="setup-wrap" style={{background:"#fff7ed"}}>
+      <div className="setup-card">
+        <div style={{textAlign:"center",marginBottom:"12px",fontSize:"12px"}}>
+          <a href="https://shoi141.github.io/shakai-quiz/" style={{color:"#adb5bd",textDecoration:"none"}}>← 社会トップ</a>
+          {"　|　"}
+          <a href="https://shoi141.github.io/quiz-portal/" style={{color:"#adb5bd",textDecoration:"none"}}>🏠 教科トップ</a>
+        </div>
+        <div className="setup-emoji">🗾</div>
+        <h1 className="setup-title" style={{color:"#7c2d12"}}>地方別の特色クイズ</h1>
+        <p className="setup-sub">北海道から九州・沖縄まで7地方の特色</p>
+        <div style={{marginBottom:"16px"}}>
+          <button onClick={()=>{if(reviewBank.length>0)startReview();}}
+            style={{width:"100%",padding:"14px 16px",borderRadius:"14px",
+              cursor:reviewBank.length>0?"pointer":"default",
+              border:reviewBank.length>0?"2px solid #ef4444":"2px solid #e5e7eb",
+              background:reviewBank.length>0?"#fef2f2":"#f9fafb",
+              display:"flex",alignItems:"center",justifyContent:"space-between",
+              fontFamily:"inherit",opacity:reviewBank.length===0?0.45:1}}>
+            <div style={{textAlign:"left"}}>
+              <div style={{fontWeight:"900",fontSize:"15px",color:reviewBank.length>0?"#b91c1c":"#374151"}}>{"📚 復習モード"}</div>
+              {reviewBank.length>0&&<div style={{fontSize:"11px",color:"#ef4444",marginTop:"2px"}}>{"タップして今すぐ開始！"}</div>}
+            </div>
+            <span style={{background:reviewBank.length>0?"#ef4444":"#d1d5db",color:"#fff",borderRadius:"99px",padding:"4px 12px",fontSize:"13px",fontWeight:"bold"}}>
+              {reviewBank.length>0?reviewBank.length+"問":"なし"}
+            </span>
+          </button>
+          {reviewBank.length===0&&<div style={{fontSize:"11px",color:"#9ca3af",textAlign:"center",marginTop:"4px"}}>{"間違えた問題が溜まるとここで復習できます"}</div>}
+        </div>
+        {best>0&&<div className="best-badge" style={{background:"#ffedd5",border:"1.5px solid #fb923c",color:"#7c2d12"}}>🏆 最高連続記録：<strong>{best}問</strong></div>}
+        <div className="qcount-section">分野を選ぶ</div>
+        <div className="diff-btn-row">
+          {DIFF_OPTIONS.map(d=>(
+            <button key={d.key} className="diff-card-btn"
+              style={{background:diff===d.key?"#ffedd5":"#f9fafb",
+                      border:diff===d.key?"2px solid #f97316":"2px solid #e5e7eb",
+                      boxShadow:diff===d.key?"0 3px 0 #f97316":"none"}}
+              onClick={()=>setDiff(d.key)}>
+              <span style={{fontSize:"22px"}}>{d.emoji}</span>
+              <div>
+                <div className="diff-name" style={{color:diff===d.key?"#7c2d12":"#1f2937"}}>{d.name}</div>
+                <div className="diff-desc">{d.desc}</div>
+              </div>
+              {diff===d.key&&<span style={{marginLeft:"auto",fontSize:"18px"}}>✅</span>}
+            </button>
+          ))}
+        </div>
+        <div className="qcount-section">何問やる？</div>
+        <div className="qcount-grid">
+          {Q_OPTIONS.map(n=>(
+            <button key={n} className="qcount-btn"
+              style={{border:totalQ===n?"2px solid #f97316":"2px solid #dee2e6",
+                      background:totalQ===n?"#f97316":"#f8f9fa",
+                      color:totalQ===n?"#fff":"#495057",
+                      boxShadow:totalQ===n?"0 3px 0 #ea580c":"none"}}
+              onClick={()=>setTotalQ(n)}>{n}問</button>
+          ))}
+        </div>
+        <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>スタート！ 🚀</button>
+      </div>
+    </div>
+  );
+
+  if (mode === "result") {
+    const pct = Math.round((score/problems.length)*100);
+    return (
+      <div className="setup-wrap" style={{background:"#fff7ed"}}>
+        <div className="setup-card">
+          <div className="setup-emoji">{pct===100?"🏆":pct>=70?"🎉":"💪"}</div>
+          <h2 className="setup-title" style={{color:"#7c2d12"}}>おわり！</h2>
+          <p className="result-score">{problems.length}問中 <span className="result-big" style={{color:"#f97316"}}>{score}</span> 問正解</p>
+          <div className="pct-bar-bg" style={{background:"#ffedd5"}}><div className="pct-bar-fill" style={{background:BTN,width:`${pct}%`}}/></div>
+          <p className="pct-text">{pct}%</p>
+          <div className="streak-result-row">
+            <div className="streak-result-box"><div className="streak-result-label">この回の最高連続</div><div className="streak-result-val" style={{color:"#ef4444"}}>🔥 {streak}問</div></div>
+            <div className="streak-result-box"><div className="streak-result-label">歴代最高連続</div><div className="streak-result-val" style={{color:"#f59f00"}}>🏆 {best}問</div></div>
+          </div>
+          <div style={{display:"flex",gap:"8px",marginTop:"16px"}}>
+            <button className="start-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={startQuiz}>もう一度</button>
+            <button className="start-btn" style={{background:"#868e96",color:"#fff",boxShadow:"0 4px 0 #495057"}} onClick={()=>setMode("setup")}>設定へ</button>
+          </div>
+          {reviewBank.length>0&&(
+            <button className="start-btn"
+              style={{background:"linear-gradient(135deg,#ef4444,#dc2626)",color:"#fff",boxShadow:"0 4px 0 #991b1b",marginTop:"8px",width:"100%"}}
+              onClick={startReview}>{"続けて復習する 📚 ("}{reviewBank.length}{"問)"}</button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!problem) return null;
+
+  return (
+    <div className="rika-root">
+      {celeb&&(
+        <div className="celeb-overlay">
+          <div className="celeb-box">
+            <div className="celeb-emoji">🎉</div>
+            <div className="celeb-text" style={{color:"#7c2d12"}}>せいかい！</div>
+            <div className="celeb-stars">{randomStars(5)}</div>
+            {streak>=3&&<div className="celeb-streak" style={{background:"#f97316"}}>🔥 {streak}れんぞく！</div>}
+            {streak===best&&streak>1&&<div className="celeb-streak" style={{background:"#f59f00",marginTop:"6px"}}>🏆 新記録！</div>}
+          </div>
+        </div>
+      )}
+      <div className="quiz-header">
+        <button className="back-btn" onClick={()=>setMode("setup")}>← もどる</button>
+        <span className="q-label">Q{current+1}<span className="q-total">/{problems.length}</span></span>
+        <span className="streak-badge">🔥{streak}</span>
+      </div>
+      <div className="progress-bar-bg">
+        <div className="progress-fill" style={{background:problem.color,width:`${progress}%`}}/>
+      </div>
+      <div className="problem-card" style={{borderTop:`5px solid ${problem.color}`}}>
+        <div style={{fontWeight:"900",fontSize:"12px",color:problem.color,marginBottom:"8px"}}>{problem.title}</div>
+        <div style={{fontSize:"16px",fontWeight:"bold",lineHeight:"1.8",marginBottom:"14px"}}>{problem.question}</div>
+        <SelectAnswer problem={problem} checked={checked} userAnswer={userAnswer} onAnswer={handleAnswer}/>
+      </div>
+      {checked&&(
+        <>
+          <div style={{textAlign:"center",fontSize:"18px",fontWeight:"900",color:isCorrect?"#10b981":"#ef4444"}}>
+            {isCorrect?"⭕ 正解！":"❌ 不正解"}
+          </div>
+          <div className="explanation-card">
+            <div style={{fontWeight:"900",marginBottom:"4px",fontSize:"12px",color:"#92400e"}}>💡 解説</div>
+            {problem.explanation.split("\n").map((line,i)=><div key={i}>{line}</div>)}
+          </div>
+          <button className="next-btn" style={{background:BTN,color:"#fff",boxShadow:"0 4px 0 #c2410c"}} onClick={nextQuestion}>
+            {current+1>=problems.length?"結果を見る 🎉":"つぎへ →"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
